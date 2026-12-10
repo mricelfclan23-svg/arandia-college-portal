@@ -1,0 +1,85 @@
+{% extends "base_portal.html" %}
+{% from "macros.html" import icon, status_badge %}
+{% block title %}Search{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Portal search</p>
+    <h1>{% if q %}Results for &ldquo;{{ q }}&rdquo;{% else %}Search{% endif %}</h1>
+    <p>{% if q %}Found records in your student account.{% else %}Use the search bar above to find a fee, case, or portal section.{% endif %}</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard') }}">{{ icon('home', 17) }} Dashboard</a>
+</div>
+
+{% if q %}
+<div class="search-summary">
+  <span>{{ (statements|length) + (cases|length) + (links|length) }} result{{ '' if ((statements|length) + (cases|length) + (links|length)) == 1 else 's' }}</span>
+  <a href="{{ url_for('search') }}">Clear search {{ icon('x', 15) }}</a>
+</div>
+
+{% if links %}
+<section class="panel search-panel">
+  <header class="panel-head"><h2>{{ icon('search', 20, 'panel-icon') }} Portal Pages</h2></header>
+  <div class="search-links">
+    {% for label, endpoint in links %}
+    <a href="{{ url_for(endpoint) }}">{{ icon('arrow-right', 17) }}<span>{{ label }}</span>{{ icon('chevron-right', 16) }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if statements %}
+<section class="panel search-panel">
+  <header class="panel-head">
+    <h2>{{ icon('receipt', 20, 'panel-icon') }} Account Statement</h2>
+    <a class="panel-link" href="{{ url_for('statement') }}">View All {{ icon('arrow-right', 16) }}</a>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in statements %}
+        <tr><td class="nowrap">{{ row.date }}</td><td>{{ row.description }}</td><td class="amount">{{ row.amount|peso }}</td><td>{{ status_badge(row.status) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if cases %}
+<section class="panel search-panel">
+  <header class="panel-head">
+    <h2>{{ icon('gavel', 20, 'panel-icon') }} Cases</h2>
+    <a class="panel-link" href="{{ url_for('cases') }}">View All {{ icon('arrow-right', 16) }}</a>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Case No.</th><th>Description</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in cases %}
+        <tr><td class="nowrap">{{ row.date }}</td><td class="nowrap">{{ row.case_no }}</td><td>{{ row.description }}</td><td>{{ status_badge(row.status) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if not statements and not cases and not links %}
+<section class="panel empty-state">
+  <span class="empty-icon">{{ icon('search', 32) }}</span>
+  <h2>No records found</h2>
+  <p>Try a fee name, case number, status, or date. For example: <a href="{{ url_for('search', q='Tuition') }}">Tuition</a> or <a href="{{ url_for('search', q='Resolved') }}">Resolved</a>.</p>
+</section>
+{% endif %}
+
+{% else %}
+<section class="panel empty-state">
+  <span class="empty-icon">{{ icon('search', 32) }}</span>
+  <h2>Find something in your portal</h2>
+  <p>Search for a statement description, case number, or page name with the search bar at the top.</p>
+</section>
+{% endif %}
+{% endblock %}

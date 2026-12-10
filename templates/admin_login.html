@@ -1,0 +1,78 @@
+{% from "macros.html" import icon, flashes %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Arandia College Admin Station">
+  <title>Staff Login | Arandia College</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body class="auth-page admin-auth-page">
+  <main class="auth-shell">
+    <section class="auth-visual admin-auth-visual">
+      <div class="auth-visual-overlay"></div>
+      <a class="auth-brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+        <span><strong>{{ school.name|upper }}</strong><small>Admin Station</small></span>
+      </a>
+      <div class="auth-visual-copy">
+        <p class="eyebrow eyebrow-gold">Faculty &amp; staff access</p>
+        <h1>Run the portal.<br>Serve students well.</h1>
+        <p>Use one station to keep student records accurate, post account entries, and manage campus information.</p>
+        <ul class="auth-points">
+          <li>Update student profiles and account status</li>
+          <li>Add or correct statements and cases</li>
+          <li>Maintain school settings and staff accounts</li>
+        </ul>
+      </div>
+      <p class="auth-visual-foot">&copy; {{ current_year }} {{ school.name }}. Authorized staff only.</p>
+    </section>
+
+    <section class="auth-form-side">
+      <div class="auth-form-top">
+        <a href="{{ url_for('index') }}">Back to portal</a>
+      </div>
+      <div class="auth-card">
+        {{ flashes() }}
+        <p class="eyebrow">Admin station</p>
+        <h1>Staff login.</h1>
+        <p class="auth-intro">Enter your faculty or staff email to manage the portal.</p>
+
+        <form method="post" class="stack-form">
+          <input type="hidden" name="next" value="{{ next_url }}">
+          <div class="field">
+            <label for="email">Staff Email</label>
+            <div class="input-wrap">
+              {{ icon('mail', 18) }}
+              <input id="email" type="email" name="email" autocomplete="username" placeholder="name@arandia.edu.ph" required autofocus>
+            </div>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              {{ icon('shield', 18) }}
+              <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Open Admin Station {{ icon('arrow-right', 18) }}</button>
+        </form>
+
+        <div class="demo-box admin-demo-box">
+          <span>{{ icon('shield', 17) }} Demo staff account</span>
+          <p><strong>Email:</strong> admin@arandia.edu.ph</p>
+          <p><strong>Password:</strong> admin1234</p>
+        </div>
+
+        <p class="auth-switch">Student account? <a href="{{ url_for('login') }}">Open student login {{ icon('arrow-right', 15) }}</a></p>
+      </div>
+      <p class="auth-help">Authorized faculty and staff only. Contact the portal administrator for access.</p>
+    </section>
+  </main>
+</body>
+</html>

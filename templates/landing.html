@@ -1,0 +1,170 @@
+{% from "macros.html" import icon, flashes %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The official Arandia College Portal for student records, account statements, cases, and campus information.">
+  <title>{{ school.name }} Portal</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body class="landing-page">
+  <header class="site-header">
+    <a class="site-brand" href="{{ url_for('index') }}">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+      <span>{{ school.name }}<small>Student Portal</small></span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main navigation">
+      <a class="is-active" href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#academics">Academics</a>
+      <a href="#contact">Contact</a>
+      {% if user %}
+      <a class="nav-register" href="{{ url_for('dashboard') }}">Dashboard</a>
+      {% else %}
+      <a class="nav-register" href="{{ url_for('register') }}">Register</a>
+      <a class="nav-login" href="{{ url_for('login') }}">Login</a>
+      {% endif %}
+    </nav>
+
+    <details class="mobile-nav">
+      <summary aria-label="Open navigation">{{ icon('menu', 24) }}</summary>
+      <nav>
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#academics">Academics</a>
+        <a href="#contact">Contact</a>
+        {% if user %}
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        {% else %}
+        <a href="{{ url_for('register') }}">Register</a>
+        <a href="{{ url_for('login') }}">Login</a>
+        {% endif %}
+      </nav>
+    </details>
+  </header>
+
+  <main>
+    <section class="landing-hero" id="home" style="--hero-image: url('{{ url_for('static', filename='img/campus.jpg') }}')">
+      <div class="hero-shade"></div>
+      <div class="hero-streak hero-streak-one"></div>
+      <div class="hero-streak hero-streak-two"></div>
+
+      <div class="hero-content">
+        <img class="hero-crest" src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+        <h1>{{ school.name|upper }} <span>PORTAL</span></h1>
+        <div class="hero-rule"><span></span>{{ icon('cap', 26) }}<span></span></div>
+        <p>Your account, records, and campus updates in one secure portal for {{ school.name }} students, faculty, and staff.</p>
+        <div class="hero-actions">
+          {% if user %}
+          <a class="btn btn-gold" href="{{ url_for('dashboard') }}">Open Dashboard {{ icon('arrow-right', 19) }}</a>
+          {% else %}
+          <a class="btn btn-gold" href="{{ url_for('register') }}">Register Now {{ icon('arrow-right', 19) }}</a>
+          <a class="btn btn-outline-light" href="{{ url_for('login') }}">Log In {{ icon('logout', 19) }}</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="hero-scroll">Scroll to explore {{ icon('chevron-down', 16) }}</div>
+    </section>
+
+    <section class="landing-section about-section" id="about">
+      <div class="section-copy">
+        <p class="eyebrow">About the portal</p>
+        <h2>Your {{ school.name }} Portal.</h2>
+        <p class="lead">The official online station for {{ school.name }} students and faculty.</p>
+        <p>Students check account records, case updates, school details, and personal information in one place. Faculty staff use the admin station to keep student records accurate and current.</p>
+        <div class="about-stats">
+          <div><strong>24/7</strong><span>Portal access</span></div>
+          <div><strong>5</strong><span>Student sections</span></div>
+          <div><strong>1</strong><span>Secure account</span></div>
+        </div>
+      </div>
+      <div class="about-card">
+        <img src="{{ url_for('static', filename='img/campus.jpg') }}" alt="The Arandia College campus building">
+        <div class="about-card-caption">
+          <span>{{ icon('pin', 18) }} {{ school.address }}</span>
+          <strong>{{ school.name }} Portal</strong>
+        </div>
+        <div class="about-quote">
+          {{ icon('shield', 26) }}
+          <p>"One portal. Clear records. Better campus service for every student."</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section academics-section" id="academics">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Academics</p>
+          <h2>Programs for a changing world.</h2>
+        </div>
+        <p>Choose a path that matches your goals. Every program pairs strong fundamentals with hands-on practice.</p>
+      </div>
+      <div class="program-grid">
+        {% for program in programs %}
+        <article class="program-card">
+          <span class="program-number">0{{ loop.index }}</span>
+          <span class="program-icon">{{ icon('book', 24) }}</span>
+          <h3>{{ program }}</h3>
+          <p>
+            {% if 'Information' in program %}Build software, systems, and digital solutions.
+            {% elif 'Accountancy' in program %}Master financial reporting, audit, and analysis.
+            {% elif 'Business' in program %}Lead teams, operations, and enterprises.
+            {% elif 'Education' in program %}Shape young learners with strong teaching practice.
+            {% else %}Study justice, public safety, and community service.{% endif %}
+          </p>
+          <span class="program-arrow">{{ icon('arrow-right', 18) }}</span>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="landing-section contact-section" id="contact">
+      <div class="contact-copy">
+        <p class="eyebrow">Contact</p>
+        <h2>Talk to the campus.</h2>
+        <p>Visit the registrar, call the front desk, or send an email. We are ready to help with enrollment and account questions.</p>
+        <div class="contact-list">
+          <a href="tel:+63281234567">{{ icon('phone', 20) }}<span><small>Phone</small>{{ school.phone }}</span></a>
+          <a href="mailto:{{ school.email }}">{{ icon('mail', 20) }}<span><small>Email</small>{{ school.email }}</span></a>
+          <div>{{ icon('pin', 20) }}<span><small>Campus</small>{{ school.address }}</span></div>
+        </div>
+      </div>
+      <div class="contact-cta">
+        <p class="eyebrow eyebrow-gold">Student access</p>
+        <h3>Your records are ready when you are.</h3>
+        <p>Log in to view your balance, case records, and complete student profile.</p>
+        {% if user %}
+        <a class="btn btn-gold" href="{{ url_for('dashboard') }}">Open Dashboard {{ icon('arrow-right', 18) }}</a>
+        {% else %}
+        <div class="contact-cta-actions">
+          <a class="btn btn-gold" href="{{ url_for('login') }}">Log In {{ icon('arrow-right', 18) }}</a>
+          <a class="btn btn-outline-light" href="{{ url_for('register') }}">Register</a>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="site-brand site-brand-footer" href="{{ url_for('index') }}">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+      <span>{{ school.name }}<small>Student Portal</small></span>
+    </a>
+    <p>&copy; {{ current_year }} {{ school.name }}. All rights reserved.</p>
+    <div>
+      <a href="#about">About</a>
+      <a href="#academics">Academics</a>
+      <a href="{{ url_for('login') }}">Portal Login</a>
+      <a href="{{ url_for('admin_login') }}">Staff Login</a>
+    </div>
+  </footer>
+</body>
+</html>

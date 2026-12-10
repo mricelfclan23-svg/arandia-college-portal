@@ -1,0 +1,65 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon, status_badge %}
+{% block title %}Account Statements{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <p class="eyebrow">Finance records</p>
+    <h1>Account Statements</h1>
+    <p>Add, correct, or remove fees for any student.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin_statement_new', student_id=selected_student or '') }}">{{ icon('wallet', 17) }} Add Account Entry</a>
+  </div>
+</div>
+
+<form class="admin-filter-bar" action="{{ url_for('admin_statements') }}" method="get">
+  <div class="admin-filter-search">
+    {{ icon('search', 18) }}
+    <input type="search" name="q" value="{{ q }}" placeholder="Search student, description, or status" aria-label="Search statements">
+  </div>
+  <select name="student_id" aria-label="Filter by student">
+    <option value="">All students</option>
+    {% for student in all_students %}
+    <option value="{{ student.id }}" {{ 'selected' if selected_student == student.id }}>{{ student.full_name }} ({{ student.student_id }})</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+  {% if q or selected_student %}
+  <a class="filter-clear" href="{{ url_for('admin_statements') }}">Clear</a>
+  {% endif %}
+  <span class="filter-count">{{ statements|length }} record{{ '' if statements|length == 1 else 's' }}</span>
+</form>
+
+<section class="panel admin-panel">
+  <div class="table-wrap">
+    <table class="data-table admin-table">
+      <thead><tr><th>Date</th><th>Student</th><th>Description</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for entry in statements %}
+        <tr>
+          <td class="nowrap">{{ entry.date }}</td>
+          <td>
+            <a class="student-cell student-cell-text" href="{{ url_for('admin_student_edit', user_id=entry.user_id) }}">
+              <span><strong>{{ entry.full_name }}</strong><small>{{ entry.student_number }}</small></span>
+            </a>
+          </td>
+          <td>{{ entry.description }}</td>
+          <td class="amount">{{ entry.amount|peso }}</td>
+          <td>{{ status_badge(entry.status) }}</td>
+          <td class="action-cell action-cell-wide">
+            <a class="table-action" href="{{ url_for('admin_statement_edit', statement_id=entry.id) }}" aria-label="Edit entry">{{ icon('edit', 16) }}</a>
+            <form method="post" action="{{ url_for('admin_statement_delete', statement_id=entry.id) }}" class="inline-form" onsubmit="return confirm('Delete this account entry? This cannot be undone.');">
+              <button class="table-action table-action-danger" type="submit" aria-label="Delete entry">{{ icon('x', 16) }}</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-cell">No account entries match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

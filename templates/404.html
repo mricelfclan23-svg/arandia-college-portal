@@ -1,0 +1,26 @@
+{% from "macros.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page Not Found | Arandia College</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="notfound-page">
+  <main class="notfound-card">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+    <p class="eyebrow">Error 404</p>
+    <h1>This page is not on campus.</h1>
+    <p>The link may be old or incorrect. Go back to the portal to continue.</p>
+    <div class="notfound-actions">
+      <a class="btn btn-primary" href="{{ url_for('dashboard') if user else url_for('index') }}">{{ icon('home', 18) }} {{ 'Open Dashboard' if user else 'Back to Home' }}</a>
+      {% if not user %}<a class="btn btn-ghost" href="{{ url_for('login') }}">Log In</a>{% endif %}
+    </div>
+  </main>
+</body>
+</html>

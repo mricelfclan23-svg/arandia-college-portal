@@ -1,0 +1,164 @@
+{% extends "base_portal.html" %}
+{% from "macros.html" import icon, avatar, status_badge %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="welcome-banner" style="--hero-image: url('{{ url_for('static', filename='img/campus.jpg') }}')">
+  <div class="welcome-shade"></div>
+  <div class="welcome-copy">
+    <p>Welcome,</p>
+    <h1>{{ user.full_name }}</h1>
+    <div class="welcome-meta">
+      <span>{{ user.program }}</span>
+      <span class="meta-dot"></span>
+      <span>{{ user.year_level }}</span>
+      <span class="meta-divider"></span>
+      <span>ID No. {{ user.student_id }}</span>
+    </div>
+  </div>
+  <img class="welcome-seal" src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+</section>
+
+<section class="stat-grid" aria-label="Student summary">
+  <a class="stat-card" href="{{ url_for('statement') }}">
+    <span class="stat-icon stat-blue">{{ icon('wallet', 29) }}</span>
+    <div class="stat-body">
+      <span class="stat-label">Outstanding Balance</span>
+      <strong class="stat-value">{{ balance|peso }}</strong>
+      <span class="stat-link">View Statement {{ icon('arrow-right', 16) }}</span>
+    </div>
+    <span class="stat-chevron">{{ icon('chevron-right', 17) }}</span>
+  </a>
+
+  <a class="stat-card" href="{{ url_for('cases') }}">
+    <span class="stat-icon stat-red">{{ icon('gavel', 27) }}</span>
+    <div class="stat-body">
+      <span class="stat-label">Total Cases</span>
+      <strong class="stat-value">{{ case_count }}</strong>
+      <span class="stat-link">View Cases {{ icon('arrow-right', 16) }}</span>
+    </div>
+    <span class="stat-chevron">{{ icon('chevron-right', 17) }}</span>
+  </a>
+
+  <a class="stat-card" href="{{ url_for('school_info') }}">
+    <span class="stat-icon stat-gold">{{ icon('school', 28) }}</span>
+    <div class="stat-body">
+      <span class="stat-label">Program</span>
+      <strong class="stat-value stat-value-sm">{{ user.program }}</strong>
+      <span class="stat-link">View School Info {{ icon('arrow-right', 16) }}</span>
+    </div>
+    <span class="stat-chevron">{{ icon('chevron-right', 17) }}</span>
+  </a>
+
+  <a class="stat-card" href="{{ url_for('account') }}">
+    <span class="stat-icon stat-green">{{ icon('user', 28) }}</span>
+    <div class="stat-body">
+      <span class="stat-label">Account Status</span>
+      <span class="status-pill status-pill-green">{{ user.status }}</span>
+      <span class="stat-link">View Account Info {{ icon('arrow-right', 16) }}</span>
+    </div>
+    <span class="stat-chevron">{{ icon('chevron-right', 17) }}</span>
+  </a>
+</section>
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <header class="panel-head">
+      <h2>{{ icon('receipt', 21, 'panel-icon') }} Account Statement</h2>
+      <a class="panel-link" href="{{ url_for('statement') }}">View All {{ icon('arrow-right', 16) }}</a>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for row in statements %}
+          <tr>
+            <td class="nowrap">{{ row.date }}</td>
+            <td>{{ row.description }}</td>
+            <td class="amount">{{ row.amount|peso }}</td>
+            <td>{{ status_badge(row.status) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-cell">No account entries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2>{{ icon('gavel', 21, 'panel-icon') }} Cases</h2>
+      <a class="panel-link" href="{{ url_for('cases') }}">View All {{ icon('arrow-right', 16) }}</a>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Date</th><th>Case No.</th><th>Description</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for row in cases %}
+          <tr>
+            <td class="nowrap">{{ row.date }}</td>
+            <td class="nowrap case-number">{{ row.case_no }}</td>
+            <td>{{ row.description }}</td>
+            <td>{{ status_badge(row.status) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-cell">No case records. Keep up the good work.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="dashboard-grid">
+  <section class="panel">
+    <header class="panel-head">
+      <h2>{{ icon('school', 21, 'panel-icon') }} School Information</h2>
+      <a class="panel-link" href="{{ url_for('school_info') }}">View More {{ icon('arrow-right', 16) }}</a>
+    </header>
+    <div class="school-overview">
+      <a class="school-photo" href="{{ url_for('school_info') }}">
+        <img src="{{ url_for('static', filename='img/campus.jpg') }}" alt="Arandia College campus">
+      </a>
+      <dl class="info-list">
+        <div><dt>School Name</dt><dd>{{ school.name }}</dd></div>
+        <div><dt>Address</dt><dd>{{ school.address }}</dd></div>
+        <div><dt>Academic Year</dt><dd>{{ school.academic_year }}</dd></div>
+        <div><dt>Current Semester</dt><dd>{{ school.semester }}</dd></div>
+        <div><dt>Program</dt><dd>{{ user.program }}</dd></div>
+        <div><dt>Year Level</dt><dd>{{ user.year_level }}</dd></div>
+        <div><dt>Section</dt><dd>{{ user.section }}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header class="panel-head">
+      <h2>{{ icon('user', 21, 'panel-icon') }} Account Information</h2>
+      <a class="panel-link" href="{{ url_for('account') }}">Edit Info {{ icon('arrow-right', 16) }}</a>
+    </header>
+    <div class="account-overview">
+      <div class="account-person">
+        {{ avatar(user, 'xl') }}
+        <strong>{{ user.full_name }}</strong>
+        <span>ID No. {{ user.student_id }}</span>
+        <span class="status-pill status-pill-blue">{{ user.status }} Student</span>
+      </div>
+      <dl class="info-list compact-info-list">
+        <div><dt>Full Name</dt><dd>{{ user.full_name }}</dd></div>
+        <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+        <div><dt>Program</dt><dd>{{ user.program }}</dd></div>
+        <div><dt>Year Level</dt><dd>{{ user.year_level }}</dd></div>
+        <div><dt>Section</dt><dd>{{ user.section }}</dd></div>
+        <div><dt>Contact Number</dt><dd>{{ user.contact_number or 'Not set' }}</dd></div>
+        <div><dt>Address</dt><dd>{{ user.address or 'Not set' }}</dd></div>
+      </dl>
+    </div>
+  </section>
+</div>
+{% endblock %}

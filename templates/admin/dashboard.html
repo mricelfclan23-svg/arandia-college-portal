@@ -1,0 +1,130 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon, avatar, status_badge %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <p class="eyebrow">Admin Station</p>
+    <h1>Welcome, {{ staff.full_name.split()[0] }}.</h1>
+    <p>Manage student records and keep the portal accurate.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_statement_new') }}">{{ icon('receipt', 17) }} Add Entry</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin_student_new') }}">{{ icon('user', 17) }} Add Student</a>
+  </div>
+</div>
+
+<section class="admin-stat-grid" aria-label="Admin summary">
+  <a class="admin-stat" href="{{ url_for('admin_students') }}">
+    <span class="admin-stat-icon admin-stat-blue">{{ icon('user', 24) }}</span>
+    <div><span>Total Students</span><strong>{{ total_students }}</strong><small>{{ active_students }} active accounts</small></div>
+    {{ icon('chevron-right', 17, 'admin-stat-arrow') }}
+  </a>
+  <a class="admin-stat" href="{{ url_for('admin_statements') }}">
+    <span class="admin-stat-icon admin-stat-gold">{{ icon('wallet', 24) }}</span>
+    <div><span>Outstanding Balance</span><strong class="admin-stat-money">{{ total_outstanding|peso }}</strong><small>All student accounts</small></div>
+    {{ icon('chevron-right', 17, 'admin-stat-arrow') }}
+  </a>
+  <a class="admin-stat" href="{{ url_for('admin_cases') }}">
+    <span class="admin-stat-icon admin-stat-red">{{ icon('gavel', 24) }}</span>
+    <div><span>Total Cases</span><strong>{{ total_cases }}</strong><small>Across all students</small></div>
+    {{ icon('chevron-right', 17, 'admin-stat-arrow') }}
+  </a>
+  <a class="admin-stat" href="{{ url_for('admin_staff') }}">
+    <span class="admin-stat-icon admin-stat-green">{{ icon('shield', 24) }}</span>
+    <div><span>Active Staff</span><strong>{{ total_staff }}</strong><small>Faculty and staff accounts</small></div>
+    {{ icon('chevron-right', 17, 'admin-stat-arrow') }}
+  </a>
+</section>
+
+<div class="admin-dashboard-grid">
+  <section class="panel admin-panel">
+    <header class="panel-head">
+      <h2>{{ icon('user', 21, 'panel-icon') }} Recent Students</h2>
+      <a class="panel-link" href="{{ url_for('admin_students') }}">View All {{ icon('arrow-right', 16) }}</a>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table admin-table">
+        <thead><tr><th>Student</th><th>Program</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for student in recent_students %}
+          <tr>
+            <td>
+              <a class="student-cell" href="{{ url_for('admin_student_edit', user_id=student.id) }}">
+                {{ avatar(student, 'sm') }}
+                <span><strong>{{ student.full_name }}</strong><small>{{ student.student_id }}</small></span>
+              </a>
+            </td>
+            <td>{{ student.program }}</td>
+            <td class="amount">{{ student.balance|peso }}</td>
+            <td>{{ status_badge(student.status) }}</td>
+            <td class="action-cell"><a class="table-action" href="{{ url_for('admin_student_edit', user_id=student.id) }}">{{ icon('edit', 16) }}</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No students yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel admin-panel">
+    <header class="panel-head">
+      <h2>{{ icon('wallet', 21, 'panel-icon') }} Accounts Needing Attention</h2>
+      <a class="panel-link" href="{{ url_for('admin_statements') }}">Statements {{ icon('arrow-right', 16) }}</a>
+    </header>
+    <div class="balance-list">
+      {% for student in balances %}
+      <a class="balance-row" href="{{ url_for('admin_student_edit', user_id=student.id) }}">
+        {{ avatar(student, 'sm') }}
+        <span class="balance-person">
+          <strong>{{ student.full_name }}</strong>
+          <small>{{ student.student_id }} &middot; {{ student.program }}</small>
+        </span>
+        <strong class="balance-amount">{{ student.balance|peso }}</strong>
+      </a>
+      {% else %}
+      <div class="admin-empty-line">{{ icon('check', 18) }} No outstanding balances.</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="admin-dashboard-grid">
+  <section class="panel admin-panel">
+    <header class="panel-head">
+      <h2>{{ icon('gavel', 21, 'panel-icon') }} Recent Case Records</h2>
+      <a class="panel-link" href="{{ url_for('admin_cases') }}">View All {{ icon('arrow-right', 16) }}</a>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table admin-table">
+        <thead><tr><th>Date</th><th>Student</th><th>Case No.</th><th>Description</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for case in recent_cases %}
+          <tr>
+            <td class="nowrap">{{ case.date }}</td>
+            <td><a class="table-person-link" href="{{ url_for('admin_student_edit', user_id=case.user_id) }}">{{ case.full_name }}</a></td>
+            <td class="nowrap">{{ case.case_no }}</td>
+            <td>{{ case.description }}</td>
+            <td>{{ status_badge(case.status) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No cases recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel admin-panel admin-quick-panel">
+    <header class="panel-head"><h2>{{ icon('edit', 21, 'panel-icon') }} Quick Actions</h2></header>
+    <div class="quick-action-grid">
+      <a href="{{ url_for('admin_student_new') }}">{{ icon('user', 21) }}<span>Add a student<small>Create a new portal account</small></span>{{ icon('chevron-right', 16) }}</a>
+      <a href="{{ url_for('admin_case_new') }}">{{ icon('gavel', 21) }}<span>Record a case<small>Post a conduct record</small></span>{{ icon('chevron-right', 16) }}</a>
+      <a href="{{ url_for('admin_school') }}">{{ icon('school', 21) }}<span>Edit school info<small>Update campus details</small></span>{{ icon('chevron-right', 16) }}</a>
+      <a href="{{ url_for('admin_staff') }}">{{ icon('shield', 21) }}<span>Manage staff<small>Add a faculty account</small></span>{{ icon('chevron-right', 16) }}</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

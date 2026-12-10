@@ -1,0 +1,81 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}{{ 'Edit Account Entry' if entry else 'Add Account Entry' }}{% endblock %}
+
+{% block content %}
+<div class="page-head admin-page-head">
+  <div>
+    <p class="eyebrow">Finance records</p>
+    <h1>{{ 'Edit Account Entry' if entry else 'Add Account Entry' }}</h1>
+    <p>{{ 'Correct this fee record for the student.' if entry else 'Post a fee or payment record to a student statement.' }}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_statements') }}">{{ icon('arrow-right', 16, 'icon-back') }} Back to Statements</a>
+</div>
+
+<div class="admin-form-layout admin-form-layout-narrow">
+  <section class="panel admin-form-panel">
+    <header class="panel-head">
+      <h2>{{ icon('receipt', 21, 'panel-icon') }} Entry Details</h2>
+    </header>
+    <form method="post" class="admin-form">
+      <div class="field">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id" required>
+          <option value="">Choose a student</option>
+          {% for student in all_students %}
+          <option value="{{ student.id }}" {{ 'selected' if form.get('student_id')|string == student.id|string }}>{{ student.full_name }} ({{ student.student_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" type="date" name="date" value="{{ form.get('date', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status" name="status" required>
+            <option value="Pending" {{ 'selected' if form.get('status') == 'Pending' }}>Pending</option>
+            <option value="Paid" {{ 'selected' if form.get('status') == 'Paid' }}>Paid</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <input id="description" type="text" name="description" value="{{ form.get('description', '') }}" placeholder="Tuition Fee, Laboratory Fee, etc." required>
+      </div>
+
+      <div class="field">
+        <label for="amount">Amount (PHP)</label>
+        <div class="money-input">
+          <span>₱</span>
+          <input id="amount" type="number" name="amount" value="{{ form.get('amount', '') }}" min="0.01" step="0.01" placeholder="0.00" required>
+        </div>
+      </div>
+
+      <div class="admin-form-actions">
+        <button class="btn btn-primary" type="submit">{{ icon('check', 18) }} {{ 'Save Changes' if entry else 'Add Entry' }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin_statements') }}">Cancel</a>
+      </div>
+    </form>
+
+    {% if entry %}
+    <div class="admin-danger-zone">
+      <div><strong>Delete this entry</strong><p>This removes the fee record from the student statement.</p></div>
+      <form method="post" action="{{ url_for('admin_statement_delete', statement_id=entry.id) }}" onsubmit="return confirm('Delete this account entry? This cannot be undone.');">
+        <button class="btn btn-danger btn-sm" type="submit">{{ icon('x', 16) }} Delete</button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="admin-side-card">
+    <span class="admin-side-icon">{{ icon('wallet', 30) }}</span>
+    <h2>Account rules</h2>
+    <p>Paid entries count toward the total paid. Pending entries count toward the outstanding balance.</p>
+    <div class="admin-side-note">{{ icon('info', 16) }} The student statement updates as soon as you save.</div>
+  </aside>
+</div>
+{% endblock %}

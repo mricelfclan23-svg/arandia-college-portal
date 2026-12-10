@@ -1,0 +1,122 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon, avatar, status_badge %}
+{% block title %}{{ 'Edit Student' if student else 'Add Student' }}{% endblock %}
+
+{% block content %}
+<div class="page-head admin-page-head">
+  <div>
+    <p class="eyebrow">Student records</p>
+    <h1>{{ 'Edit Student' if student else 'Add Student' }}</h1>
+    <p>{{ 'Correct the student profile. Changes appear in the student portal immediately.' if student else 'Create a student account for the current academic year.' }}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_students') }}">{{ icon('arrow-right', 16, 'icon-back') }} Back to Students</a>
+</div>
+
+<div class="admin-form-layout">
+  <section class="panel admin-form-panel">
+    <header class="panel-head">
+      <h2>{{ icon('edit', 21, 'panel-icon') }} Student Information</h2>
+      <span class="panel-note">All fields marked required</span>
+    </header>
+    <form method="post" class="admin-form">
+      <div class="form-grid">
+        <div class="field">
+          <label for="full_name">Full Name</label>
+          <input id="full_name" type="text" name="full_name" value="{{ form.get('full_name', '') }}" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" autocomplete="email" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="student_id">Student ID</label>
+          <input id="student_id" type="text" name="student_id" value="{{ form.get('student_id', '') }}" placeholder="{{ suggested_student_id }}" {{ 'required' if student }}>
+          {% if not student %}<small class="field-hint">Leave blank to use {{ suggested_student_id }}.</small>{% endif %}
+        </div>
+        <div class="field">
+          <label for="status">Account Status</label>
+          <select id="status" name="status" required>
+            <option value="Active" {{ 'selected' if form.get('status', 'Active') == 'Active' }}>Active</option>
+            <option value="Inactive" {{ 'selected' if form.get('status') == 'Inactive' }}>Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="program">Program</label>
+          <select id="program" name="program" required>
+            {% for program in programs %}
+            <option value="{{ program }}" {{ 'selected' if form.get('program') == program }}>{{ program }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="year_level">Year Level</label>
+          <select id="year_level" name="year_level" required>
+            {% for year in year_levels %}
+            <option value="{{ year }}" {{ 'selected' if form.get('year_level') == year }}>{{ year }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="section">Section</label>
+          <input id="section" type="text" name="section" value="{{ form.get('section', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="contact_number">Contact Number</label>
+          <input id="contact_number" type="tel" name="contact_number" value="{{ form.get('contact_number', '') }}" autocomplete="tel">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="address">Address</label>
+        <input id="address" type="text" name="address" value="{{ form.get('address', '') }}" autocomplete="street-address">
+      </div>
+
+      <div class="field">
+        <label for="password">{{ 'Reset Password' if student else 'Temporary Password' }}</label>
+        <input id="password" type="password" name="password" placeholder="{{ 'Leave blank to keep the current password' if student else 'At least 8 characters' }}" minlength="8" {{ 'required' if not student }}>
+        <small class="field-hint">{{ 'Only enter a password when the student needs a reset.' if student else 'Give this temporary password to the student. They can use it to log in.' }}</small>
+      </div>
+
+      <div class="admin-form-actions">
+        <button class="btn btn-primary" type="submit">{{ icon('check', 18) }} {{ 'Save Changes' if student else 'Create Student' }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin_students') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="admin-side-card">
+    {% if student %}
+    {{ avatar(student, 'xl') }}
+    <h2>{{ student.full_name }}</h2>
+    <p>{{ student.student_id }}</p>
+    <div class="admin-side-status">{{ status_badge(student.status) }}</div>
+    <dl class="admin-side-facts">
+      <div><dt>Program</dt><dd>{{ student.program }}</dd></div>
+      <div><dt>Year &amp; Section</dt><dd>{{ student.year_level }} &middot; {{ student.section }}</dd></div>
+      <div><dt>Balance</dt><dd>{{ balance|peso }}</dd></div>
+      <div><dt>Case Records</dt><dd>{{ case_count }}</dd></div>
+    </dl>
+    <div class="admin-side-actions">
+      <a href="{{ url_for('admin_statements', student_id=student.id) }}">{{ icon('receipt', 17) }} View statement</a>
+      <a href="{{ url_for('admin_statement_new', student_id=student.id) }}">{{ icon('wallet', 17) }} Add account entry</a>
+      <a href="{{ url_for('admin_cases', student_id=student.id) }}">{{ icon('gavel', 17) }} View case records</a>
+      <a href="{{ url_for('admin_case_new', student_id=student.id) }}">{{ icon('gavel', 17) }} Add case record</a>
+    </div>
+    {% else %}
+    <span class="admin-side-icon">{{ icon('user', 30) }}</span>
+    <h2>New student account</h2>
+    <p>The student ID is created automatically when you leave it blank.</p>
+    <div class="admin-side-note">{{ icon('info', 16) }} The student can log in after you save the account and share the temporary password.</div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

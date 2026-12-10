@@ -1,0 +1,37 @@
+{% extends "auth_base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Log In{% endblock %}
+
+{% block content %}
+<p class="eyebrow">Student access</p>
+<h1>Welcome back.</h1>
+<p class="auth-intro">Enter your school email or student ID to open your portal.</p>
+
+<form method="post" class="stack-form">
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <div class="field">
+    <label for="identifier">Email or Student ID</label>
+    <div class="input-wrap">
+      {{ icon('user', 18) }}
+      <input id="identifier" type="text" name="identifier" autocomplete="username" placeholder="you@arandia.edu.ph" required autofocus>
+    </div>
+  </div>
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      {{ icon('shield', 18) }}
+      <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+    </div>
+  </div>
+  <button class="btn btn-primary btn-block" type="submit">Log In {{ icon('arrow-right', 18) }}</button>
+</form>
+
+<div class="demo-box">
+  <span>{{ icon('info', 17) }} Demo account</span>
+  <p><strong>Email:</strong> angelo@arandia.edu.ph</p>
+  <p><strong>Password:</strong> demo1234</p>
+</div>
+
+<p class="auth-switch">New student? <a href="{{ url_for('register') }}">Create an account {{ icon('arrow-right', 15) }}</a></p>
+<p class="staff-switch">Faculty or staff? <a href="{{ url_for('admin_login') }}">Open the admin station {{ icon('arrow-right', 15) }}</a></p>
+{% endblock %}

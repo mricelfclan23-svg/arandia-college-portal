@@ -1,0 +1,61 @@
+{% extends "base_portal.html" %}
+{% from "macros.html" import icon, status_badge %}
+{% block title %}Cases{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Student records</p>
+    <h1>Cases</h1>
+    <p>Review the discipline and conduct records linked to your student ID.</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard') }}">{{ icon('home', 17) }} Dashboard</a>
+</div>
+
+{% set resolved = cases|selectattr('status', 'equalto', 'Resolved')|list|length %}
+{% set dismissed = cases|selectattr('status', 'equalto', 'Dismissed')|list|length %}
+<section class="summary-grid">
+  <div class="summary-card">
+    <span class="summary-icon summary-icon-blue">{{ icon('gavel', 24) }}</span>
+    <div><span>Total Cases</span><strong>{{ case_count }}</strong></div>
+  </div>
+  <div class="summary-card">
+    <span class="summary-icon summary-icon-green">{{ icon('check', 24) }}</span>
+    <div><span>Resolved</span><strong>{{ resolved }}</strong></div>
+  </div>
+  <div class="summary-card">
+    <span class="summary-icon">{{ icon('shield', 24) }}</span>
+    <div><span>Dismissed</span><strong>{{ dismissed }}</strong></div>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel-head">
+    <h2>{{ icon('gavel', 21, 'panel-icon') }} Case History</h2>
+    <span class="panel-note">Student ID {{ user.student_id }}</span>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table data-table-roomy">
+      <thead>
+        <tr><th>Date</th><th>Case No.</th><th>Description</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for row in cases %}
+        <tr data-filter-row>
+          <td class="nowrap">{{ row.date }}</td>
+          <td class="nowrap case-number">{{ row.case_no }}</td>
+          <td>{{ row.description }}</td>
+          <td>{{ status_badge(row.status) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty-cell">No case records. Keep up the good work.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <footer class="panel-foot">
+    {{ icon('info', 16) }}
+    <span>Contact the Office of Student Affairs if a record needs review.</span>
+  </footer>
+</section>
+{% endblock %}

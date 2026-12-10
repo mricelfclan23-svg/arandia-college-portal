@@ -1,0 +1,82 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon, avatar, status_badge %}
+{% block title %}Edit Staff{% endblock %}
+
+{% block content %}
+<div class="page-head admin-page-head">
+  <div>
+    <p class="eyebrow">Admin access</p>
+    <h1>Edit Staff Account</h1>
+    <p>Update this staff member's profile or portal access.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_staff') }}">{{ icon('arrow-right', 16, 'icon-back') }} Back to Staff</a>
+</div>
+
+<div class="admin-form-layout">
+  <section class="panel admin-form-panel">
+    <header class="panel-head">
+      <h2>{{ icon('shield', 21, 'panel-icon') }} Staff Information</h2>
+      <span class="panel-note">{{ member.email }}</span>
+    </header>
+    <form method="post" class="admin-form">
+      <div class="form-grid">
+        <div class="field">
+          <label for="full_name">Full Name</label>
+          <input id="full_name" type="text" name="full_name" value="{{ form.get('full_name', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="email">Staff Email</label>
+          <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="position">Position</label>
+          <input id="position" type="text" name="position" value="{{ form.get('position', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="department">Department</label>
+          <input id="department" type="text" name="department" value="{{ form.get('department', '') }}" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="status">Account Status</label>
+          <select id="status" name="status" required {{ 'disabled' if member.id == staff.id }}>
+            <option value="Active" {{ 'selected' if form.get('status', 'Active') == 'Active' }}>Active</option>
+            <option value="Inactive" {{ 'selected' if form.get('status') == 'Inactive' }}>Inactive</option>
+          </select>
+          {% if member.id == staff.id %}
+          <input type="hidden" name="status" value="Active">
+          <small class="field-hint">You cannot deactivate your own account.</small>
+          {% endif %}
+        </div>
+        <div class="field">
+          <label for="password">Reset Password</label>
+          <input id="password" type="password" name="password" placeholder="Leave blank to keep current" minlength="8">
+        </div>
+      </div>
+
+      <div class="admin-form-actions">
+        <button class="btn btn-primary" type="submit">{{ icon('check', 18) }} Save Changes</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin_staff') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="admin-side-card">
+    {{ avatar(member, 'xl') }}
+    <h2>{{ member.full_name }}</h2>
+    <p>{{ member.position }}</p>
+    <div class="admin-side-status">{{ status_badge(member.status) }}</div>
+    <dl class="admin-side-facts">
+      <div><dt>Department</dt><dd>{{ member.department }}</dd></div>
+      <div><dt>Email</dt><dd>{{ member.email }}</dd></div>
+      <div><dt>Access</dt><dd>Admin Station</dd></div>
+    </dl>
+    <div class="admin-side-note">{{ icon('info', 16) }} Inactive staff cannot log in or keep an active session.</div>
+  </aside>
+</div>
+{% endblock %}

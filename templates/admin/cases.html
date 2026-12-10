@@ -1,0 +1,65 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon, status_badge %}
+{% block title %}Cases{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <p class="eyebrow">Student conduct</p>
+    <h1>Cases</h1>
+    <p>Review and correct conduct records for all students.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin_case_new', student_id=selected_student or '') }}">{{ icon('gavel', 17) }} Add Case</a>
+  </div>
+</div>
+
+<form class="admin-filter-bar" action="{{ url_for('admin_cases') }}" method="get">
+  <div class="admin-filter-search">
+    {{ icon('search', 18) }}
+    <input type="search" name="q" value="{{ q }}" placeholder="Search student, case number, description, or status" aria-label="Search cases">
+  </div>
+  <select name="student_id" aria-label="Filter by student">
+    <option value="">All students</option>
+    {% for student in all_students %}
+    <option value="{{ student.id }}" {{ 'selected' if selected_student == student.id }}>{{ student.full_name }} ({{ student.student_id }})</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+  {% if q or selected_student %}
+  <a class="filter-clear" href="{{ url_for('admin_cases') }}">Clear</a>
+  {% endif %}
+  <span class="filter-count">{{ cases|length }} record{{ '' if cases|length == 1 else 's' }}</span>
+</form>
+
+<section class="panel admin-panel">
+  <div class="table-wrap">
+    <table class="data-table admin-table">
+      <thead><tr><th>Date</th><th>Student</th><th>Case No.</th><th>Description</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for case in cases %}
+        <tr>
+          <td class="nowrap">{{ case.date }}</td>
+          <td>
+            <a class="student-cell student-cell-text" href="{{ url_for('admin_student_edit', user_id=case.user_id) }}">
+              <span><strong>{{ case.full_name }}</strong><small>{{ case.student_number }}</small></span>
+            </a>
+          </td>
+          <td class="nowrap">{{ case.case_no }}</td>
+          <td>{{ case.description }}</td>
+          <td>{{ status_badge(case.status) }}</td>
+          <td class="action-cell action-cell-wide">
+            <a class="table-action" href="{{ url_for('admin_case_edit', case_id=case.id) }}" aria-label="Edit case">{{ icon('edit', 16) }}</a>
+            <form method="post" action="{{ url_for('admin_case_delete', case_id=case.id) }}" class="inline-form" onsubmit="return confirm('Delete this case record? This cannot be undone.');">
+              <button class="table-action table-action-danger" type="submit" aria-label="Delete case">{{ icon('x', 16) }}</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-cell">No case records match this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

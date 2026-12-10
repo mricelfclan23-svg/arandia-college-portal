@@ -1,0 +1,77 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon, avatar, status_badge %}
+{% block title %}Faculty & Staff{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <p class="eyebrow">Admin access</p>
+    <h1>Faculty &amp; Staff</h1>
+    <p>Create portal accounts for the staff who run the campus.</p>
+  </div>
+</div>
+
+<div class="staff-layout">
+  <section class="panel admin-panel">
+    <header class="panel-head">
+      <h2>{{ icon('shield', 21, 'panel-icon') }} Staff Accounts</h2>
+      <span class="panel-note">{{ members|length }} total</span>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table admin-table">
+        <thead><tr><th>Staff Member</th><th>Position</th><th>Department</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for member in members %}
+          <tr>
+            <td>
+              <div class="student-cell student-cell-text">
+                {{ avatar(member, 'sm') }}
+                <span><strong>{{ member.full_name }}</strong><small>{{ member.email }}</small></span>
+              </div>
+            </td>
+            <td>{{ member.position }}</td>
+            <td>{{ member.department }}</td>
+            <td>{{ status_badge(member.status) }}</td>
+            <td class="action-cell">
+              <a class="table-action" href="{{ url_for('admin_staff_edit', staff_id=member.id) }}" aria-label="Edit {{ member.full_name }}">{{ icon('edit', 16) }}</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No staff accounts yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="panel admin-form-panel staff-add-panel">
+    <header class="panel-head">
+      <h2>{{ icon('user', 21, 'panel-icon') }} Add Staff Account</h2>
+    </header>
+    <form method="post" class="admin-form">
+      <div class="field">
+        <label for="full_name">Full Name</label>
+        <input id="full_name" type="text" name="full_name" value="{{ form.get('full_name', '') }}" autocomplete="name" required>
+      </div>
+      <div class="field">
+        <label for="email">Staff Email</label>
+        <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="position">Position</label>
+        <input id="position" type="text" name="position" value="{{ form.get('position', '') }}" placeholder="Registrar Staff" required>
+      </div>
+      <div class="field">
+        <label for="department">Department</label>
+        <input id="department" type="text" name="department" value="{{ form.get('department', '') }}" placeholder="Registrar's Office" required>
+      </div>
+      <div class="field">
+        <label for="password">Temporary Password</label>
+        <input id="password" type="password" name="password" placeholder="At least 8 characters" minlength="8" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">{{ icon('check', 18) }} Create Staff Account</button>
+    </form>
+    <div class="admin-side-note">{{ icon('info', 16) }} Staff accounts can open the admin station and manage student records and school information.</div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% from "macros.html" import icon, avatar, flashes %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Arandia College Admin Station">
+  <title>{% block title %}Admin Station{% endblock %} | Arandia College</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body class="portal-page admin-page">
+  {% set active = {'admin_dashboard':'dashboard','admin_students':'students','admin_student_new':'students','admin_student_edit':'students','admin_statements':'statements','admin_statement_new':'statements','admin_statement_edit':'statements','admin_cases':'cases','admin_case_new':'cases','admin_case_edit':'cases','admin_school':'school','admin_staff':'staff','admin_staff_edit':'staff'}.get(request.endpoint, '') %}
+
+  <div class="sidebar-backdrop" data-sidebar-backdrop></div>
+
+  <aside class="sidebar admin-sidebar" data-sidebar aria-label="Admin navigation">
+    <button type="button" class="sidebar-close" data-sidebar-close aria-label="Close menu">{{ icon('x', 22) }}</button>
+
+    <a class="sidebar-brand" href="{{ url_for('admin_dashboard') }}">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+      <span>
+        <strong>{{ school.name|upper }}</strong>
+        <small>Admin Station</small>
+      </span>
+    </a>
+
+    <nav class="side-nav">
+      <a class="side-link {{ 'is-active' if active == 'dashboard' }}" href="{{ url_for('admin_dashboard') }}">
+        {{ icon('home') }}<span>Dashboard</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'students' }}" href="{{ url_for('admin_students') }}">
+        {{ icon('user') }}<span>Students</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'statements' }}" href="{{ url_for('admin_statements') }}">
+        {{ icon('receipt') }}<span>Account Statements</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'cases' }}" href="{{ url_for('admin_cases') }}">
+        {{ icon('gavel') }}<span>Cases</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'school' }}" href="{{ url_for('admin_school') }}">
+        {{ icon('school') }}<span>School Info</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'staff' }}" href="{{ url_for('admin_staff') }}">
+        {{ icon('shield') }}<span>Faculty &amp; Staff</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-banner admin-sidebar-note">
+      <span>Signed in as</span>
+      <strong>{{ staff.position }}</strong>
+      <small>{{ staff.department }}</small>
+    </div>
+
+    <div class="sidebar-footer admin-sidebar-footer">
+      <a class="side-link" href="{{ url_for('index') }}" target="_blank" rel="noopener">
+        {{ icon('external') }}<span>View Student Portal</span>
+      </a>
+      <a class="logout-link" href="{{ url_for('admin_logout') }}">
+        {{ icon('logout') }}<span>Log Out</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="portal-shell">
+    <header class="topbar admin-topbar">
+      <button type="button" class="menu-toggle" data-sidebar-toggle aria-label="Open menu" aria-expanded="false">
+        {{ icon('menu', 24) }}
+      </button>
+
+      <div class="admin-topbar-label">
+        <span>Admin Station</span>
+        <strong>{{ school.name }}</strong>
+      </div>
+
+      <form class="topbar-search admin-search" action="{{ url_for('admin_students') }}" method="get" role="search">
+        {{ icon('search', 19) }}
+        <input type="search" name="q" value="{{ q if request.endpoint == 'admin_students' and q is defined else '' }}" placeholder="Search students..." aria-label="Search students">
+      </form>
+
+      <div class="topbar-actions">
+        <a class="admin-portal-link" href="{{ url_for('index') }}" target="_blank" rel="noopener">
+          {{ icon('external', 17) }}<span>Student Portal</span>
+        </a>
+        <span class="topbar-divider"></span>
+        <div class="menu" data-menu>
+          <button type="button" class="profile-button" data-menu-button aria-expanded="false">
+            {{ avatar(staff) }}
+            <span class="profile-copy">
+              <strong>{{ staff.full_name }}</strong>
+              <small>{{ staff.position }}</small>
+            </span>
+            {{ icon('chevron-down', 16, 'profile-chevron') }}
+          </button>
+          <div class="menu-panel profile-panel" data-menu-panel>
+            <div class="profile-panel-head">
+              {{ avatar(staff, 'lg') }}
+              <span>
+                <strong>{{ staff.full_name }}</strong>
+                <small>{{ staff.email }}</small>
+              </span>
+            </div>
+            <a href="{{ url_for('admin_staff_edit', staff_id=staff.id) }}">{{ icon('user', 17) }} My Staff Profile</a>
+            <a href="{{ url_for('admin_school') }}">{{ icon('school', 17) }} School Settings</a>
+            <a class="danger-link" href="{{ url_for('admin_logout') }}">{{ icon('logout', 17) }} Log Out</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-main admin-main">
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

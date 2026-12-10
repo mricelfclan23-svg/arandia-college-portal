@@ -1,0 +1,73 @@
+{% extends "auth_base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<p class="eyebrow">New student</p>
+<h1>Create your portal account.</h1>
+<p class="auth-intro">Use your school details. Your student ID is assigned after registration.</p>
+
+<form method="post" class="stack-form">
+  <div class="field">
+    <label for="full_name">Full Name</label>
+    <input id="full_name" type="text" name="full_name" autocomplete="name" placeholder="Juan Dela Cruz" value="{{ form.get('full_name', '') }}" required>
+  </div>
+
+  <div class="field">
+    <label for="email">Email Address</label>
+    <input id="email" type="email" name="email" autocomplete="email" placeholder="you@arandia.edu.ph" value="{{ form.get('email', '') }}" required>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="program">Program</label>
+      <select id="program" name="program" required>
+        <option value="">Choose a program</option>
+        {% for program in programs %}
+        <option value="{{ program }}" {{ 'selected' if form.get('program') == program }}>{{ program }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="year_level">Year Level</label>
+      <select id="year_level" name="year_level" required>
+        <option value="">Choose year</option>
+        {% for year in year_levels %}
+        <option value="{{ year }}" {{ 'selected' if form.get('year_level') == year }}>{{ year }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="section">Section</label>
+      <input id="section" type="text" name="section" placeholder="IT-2A" value="{{ form.get('section', '') }}" required>
+    </div>
+    <div class="field">
+      <label for="contact_number">Contact Number <span>(optional)</span></label>
+      <input id="contact_number" type="tel" name="contact_number" autocomplete="tel" placeholder="0912 345 6789" value="{{ form.get('contact_number', '') }}">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="address">Address <span>(optional)</span></label>
+    <input id="address" type="text" name="address" autocomplete="street-address" placeholder="Barangay, City" value="{{ form.get('address', '') }}">
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
+    </div>
+    <div class="field">
+      <label for="confirm_password">Confirm Password</label>
+      <input id="confirm_password" type="password" name="confirm_password" autocomplete="new-password" placeholder="Repeat password" minlength="8" required>
+    </div>
+  </div>
+
+  <button class="btn btn-primary btn-block" type="submit">Create Account {{ icon('arrow-right', 18) }}</button>
+</form>
+
+<p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Log in {{ icon('arrow-right', 15) }}</a></p>
+{% endblock %}

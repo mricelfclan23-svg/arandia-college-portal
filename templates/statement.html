@@ -1,0 +1,59 @@
+{% extends "base_portal.html" %}
+{% from "macros.html" import icon, status_badge %}
+{% block title %}Account Statement{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Student records</p>
+    <h1>Account Statement</h1>
+    <p>A complete record of your school fees and payments.</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard') }}">{{ icon('home', 17) }} Dashboard</a>
+</div>
+
+<section class="summary-grid">
+  <div class="summary-card summary-card-gold">
+    <span class="summary-icon">{{ icon('wallet', 24) }}</span>
+    <div><span>Outstanding Balance</span><strong>{{ totals.outstanding|peso }}</strong></div>
+  </div>
+  <div class="summary-card">
+    <span class="summary-icon summary-icon-green">{{ icon('check', 24) }}</span>
+    <div><span>Total Paid</span><strong>{{ totals.paid|peso }}</strong></div>
+  </div>
+  <div class="summary-card">
+    <span class="summary-icon summary-icon-blue">{{ icon('history', 24) }}</span>
+    <div><span>Transactions</span><strong>{{ totals.count }}</strong></div>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel-head">
+    <h2>{{ icon('receipt', 21, 'panel-icon') }} Fee History</h2>
+    <span class="panel-note">Academic Year {{ school.academic_year }}</span>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table data-table-roomy">
+      <thead>
+        <tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for row in statements %}
+        <tr data-filter-row>
+          <td class="nowrap">{{ row.date }}</td>
+          <td>{{ row.description }}</td>
+          <td class="amount">{{ row.amount|peso }}</td>
+          <td>{{ status_badge(row.status) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty-cell">No account entries yet. New fees will appear here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <footer class="panel-foot">
+    {{ icon('info', 16) }}
+    <span>Payments post to your account within one school day. For questions, contact the cashier.</span>
+  </footer>
+</section>
+{% endblock %}

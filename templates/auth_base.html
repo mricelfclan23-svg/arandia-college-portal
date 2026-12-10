@@ -1,0 +1,49 @@
+{% from "macros.html" import flashes %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Arandia College Student Portal">
+  <title>{% block title %}Student Portal{% endblock %} | Arandia College</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-visual">
+      <div class="auth-visual-overlay"></div>
+      <a class="auth-brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+        <span><strong>{{ school.name|upper }}</strong><small>Student Portal</small></span>
+      </a>
+      <div class="auth-visual-copy">
+        <p class="eyebrow eyebrow-gold">Your campus, in one place</p>
+        <h1>Study with focus.<br>Stay in the loop.</h1>
+        <p>Check your account, review your records, and keep your student information current.</p>
+        <ul class="auth-points">
+          <li>View your account statement</li>
+          <li>Track case records and updates</li>
+          <li>Keep your contact details current</li>
+        </ul>
+      </div>
+      <p class="auth-visual-foot">&copy; {{ current_year }} Arandia College. Est. {{ school.founded }}.</p>
+    </section>
+
+    <section class="auth-form-side">
+      <div class="auth-form-top">
+        <a href="{{ url_for('index') }}">Back to home</a>
+      </div>
+      <div class="auth-card">
+        {{ flashes() }}
+        {% block content %}{% endblock %}
+      </div>
+      <p class="auth-help">Need help? Email <a href="mailto:{{ school.email }}">{{ school.email }}</a></p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{% extends "base_portal.html" %}
+{% from "macros.html" import icon %}
+{% block title %}School Information{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Campus guide</p>
+    <h1>School Information</h1>
+    <p>Key details about Arandia College and your academic term.</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard') }}">{{ icon('home', 17) }} Dashboard</a>
+</div>
+
+<section class="school-hero">
+  <div class="school-hero-photo">
+    <img src="{{ url_for('static', filename='img/campus.jpg') }}" alt="Arandia College main campus">
+    <span class="photo-tag">{{ icon('pin', 15) }} Main Campus</span>
+  </div>
+  <div class="school-hero-copy">
+    <p class="eyebrow eyebrow-gold">Est. {{ school.founded }}</p>
+    <h2>{{ school.name }}</h2>
+    <p>{{ school.tagline }}</p>
+    <div class="school-contact-row">
+      <span>{{ icon('pin', 17) }} {{ school.address }}</span>
+      <span>{{ icon('phone', 17) }} {{ school.phone }}</span>
+      <span>{{ icon('mail', 17) }} {{ school.email }}</span>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel-head">
+    <h2>{{ icon('calendar', 21, 'panel-icon') }} Academic Term</h2>
+    <span class="panel-note">{{ school.semester }}</span>
+  </header>
+  <div class="fact-grid">
+    <div class="fact"><span class="fact-icon">{{ icon('calendar', 21) }}</span><span>Academic Year</span><strong>{{ school.academic_year }}</strong></div>
+    <div class="fact"><span class="fact-icon">{{ icon('clock', 21) }}</span><span>Current Semester</span><strong>{{ school.semester }}</strong></div>
+    <div class="fact"><span class="fact-icon">{{ icon('book', 21) }}</span><span>Your Program</span><strong>{{ user.program }}</strong></div>
+    <div class="fact"><span class="fact-icon">{{ icon('cap', 21) }}</span><span>Year &amp; Section</span><strong>{{ user.year_level }} &middot; {{ user.section }}</strong></div>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel-head">
+    <h2>{{ icon('cap', 21, 'panel-icon') }} Academic Programs</h2>
+    <span class="panel-note">5 degree programs</span>
+  </header>
+  <div class="program-list">
+    {% for program in programs %}
+    <div class="program-row {{ 'is-current' if program == user.program }}">
+      <span class="program-row-icon">{{ icon('book', 20) }}</span>
+      <span>
+        <strong>{{ program }}</strong>
+        <small>{{ 'Your current program' if program == user.program else 'Four-year degree program' }}</small>
+      </span>
+      {% if program == user.program %}<span class="badge badge-enrolled">Enrolled</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="campus-info-grid">
+  <article class="mini-panel">
+    <span class="mini-panel-icon">{{ icon('clock', 22) }}</span>
+    <h3>Campus Hours</h3>
+    <p>Monday to Friday<br>7:00 AM - 7:00 PM</p>
+    <p>Saturday<br>8:00 AM - 12:00 PM</p>
+  </article>
+  <article class="mini-panel">
+    <span class="mini-panel-icon">{{ icon('phone', 22) }}</span>
+    <h3>Registrar</h3>
+    <p>For enrollment, records, and account questions.</p>
+    <a href="mailto:{{ school.email }}">{{ school.email }} {{ icon('external', 15) }}</a>
+  </article>
+  <article class="mini-panel">
+    <span class="mini-panel-icon">{{ icon('shield', 22) }}</span>
+    <h3>Student Affairs</h3>
+    <p>For case reviews, guidance, and student support.</p>
+    <a href="tel:+63281234567">{{ school.phone }} {{ icon('external', 15) }}</a>
+  </article>
+</section>
+{% endblock %}

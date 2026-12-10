@@ -1,0 +1,67 @@
+{% extends "base_portal.html" %}
+{% from "macros.html" import icon, avatar %}
+{% block title %}Account Information{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Student profile</p>
+    <h1>Account Information</h1>
+    <p>Keep your contact details current so the school can reach you.</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('dashboard') }}">{{ icon('home', 17) }} Dashboard</a>
+</div>
+
+<div class="account-layout">
+  <aside class="profile-card">
+    {{ avatar(user, 'xxl') }}
+    <h2>{{ user.full_name }}</h2>
+    <p>ID No. {{ user.student_id }}</p>
+    <span class="status-pill status-pill-green">{{ user.status }} Student</span>
+    <dl class="profile-facts">
+      <div><dt>{{ icon('cap', 16) }} Program</dt><dd>{{ user.program }}</dd></div>
+      <div><dt>{{ icon('book', 16) }} Year &amp; Section</dt><dd>{{ user.year_level }} &middot; {{ user.section }}</dd></div>
+      <div><dt>{{ icon('mail', 16) }} Email</dt><dd>{{ user.email }}</dd></div>
+    </dl>
+    <p class="profile-note">{{ icon('info', 15) }} School records cannot be edited here. Contact the registrar to correct your name, program, or section.</p>
+  </aside>
+
+  <div class="account-main">
+    <section class="panel">
+      <header class="panel-head">
+        <h2>{{ icon('edit', 21, 'panel-icon') }} Contact Details</h2>
+      </header>
+      <form method="post" class="account-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="contact_number">Contact Number</label>
+            <input id="contact_number" type="tel" name="contact_number" autocomplete="tel" value="{{ user.contact_number }}" placeholder="0912 345 6789" required>
+          </div>
+          <div class="field">
+            <label for="address">Address</label>
+            <input id="address" type="text" name="address" autocomplete="street-address" value="{{ user.address }}" placeholder="Barangay, City" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">{{ icon('check', 18) }} Save Changes</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <header class="panel-head">
+        <h2>{{ icon('user', 21, 'panel-icon') }} Student Record</h2>
+        <span class="panel-note">Read only</span>
+      </header>
+      <dl class="info-list record-list">
+        <div><dt>Full Name</dt><dd>{{ user.full_name }}</dd></div>
+        <div><dt>Student ID</dt><dd>{{ user.student_id }}</dd></div>
+        <div><dt>Email Address</dt><dd>{{ user.email }}</dd></div>
+        <div><dt>Program</dt><dd>{{ user.program }}</dd></div>
+        <div><dt>Year Level</dt><dd>{{ user.year_level }}</dd></div>
+        <div><dt>Section</dt><dd>{{ user.section }}</dd></div>
+        <div><dt>Account Status</dt><dd><span class="badge badge-active">{{ user.status }}</span></dd></div>
+        <div><dt>Academic Year</dt><dd>{{ school.academic_year }}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

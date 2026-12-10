@@ -1,0 +1,85 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}School Information{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <p class="eyebrow">Portal settings</p>
+    <h1>School Information</h1>
+    <p>These details appear across the public site and student portal.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('index') }}" target="_blank" rel="noopener">{{ icon('external', 16) }} Preview Portal</a>
+</div>
+
+<div class="admin-form-layout admin-form-layout-narrow">
+  <section class="panel admin-form-panel">
+    <header class="panel-head">
+      <h2>{{ icon('school', 21, 'panel-icon') }} Campus Details</h2>
+      <span class="panel-note">Changes apply immediately</span>
+    </header>
+    <form method="post" class="admin-form">
+      <div class="form-grid">
+        <div class="field">
+          <label for="name">School Name</label>
+          <input id="name" type="text" name="name" value="{{ school.name }}" required>
+        </div>
+        <div class="field">
+          <label for="founded">Year Founded</label>
+          <input id="founded" type="text" name="founded" value="{{ school.founded }}" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="tagline">School Description</label>
+        <textarea id="tagline" name="tagline" rows="3">{{ school.tagline }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="address">Campus Address</label>
+        <input id="address" type="text" name="address" value="{{ school.address }}" required>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="academic_year">Academic Year</label>
+          <input id="academic_year" type="text" name="academic_year" value="{{ school.academic_year }}" required>
+        </div>
+        <div class="field">
+          <label for="semester">Current Semester</label>
+          <input id="semester" type="text" name="semester" value="{{ school.semester }}" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="email">School Email</label>
+          <input id="email" type="email" name="email" value="{{ school.email }}" required>
+        </div>
+        <div class="field">
+          <label for="phone">Phone Number</label>
+          <input id="phone" type="tel" name="phone" value="{{ school.phone }}" required>
+        </div>
+      </div>
+
+      <div class="admin-form-actions">
+        <button class="btn btn-primary" type="submit">{{ icon('check', 18) }} Save School Information</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="admin-side-card admin-school-preview">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+    <p class="eyebrow">Live portal details</p>
+    <h2>{{ school.name }}</h2>
+    <p>{{ school.address }}</p>
+    <dl class="admin-side-facts">
+      <div><dt>Academic Year</dt><dd>{{ school.academic_year }}</dd></div>
+      <div><dt>Semester</dt><dd>{{ school.semester }}</dd></div>
+      <div><dt>Email</dt><dd>{{ school.email }}</dd></div>
+      <div><dt>Phone</dt><dd>{{ school.phone }}</dd></div>
+    </dl>
+    <div class="admin-side-note">{{ icon('info', 16) }} Students and staff see these values after you save.</div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% from "macros.html" import icon, avatar, flashes %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Arandia College Student Portal">
+  <title>{% block title %}Student Portal{% endblock %} | Arandia College</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
+</head>
+<body class="portal-page">
+  {% set active = {'dashboard':'dashboard','statement':'statement','cases':'cases','school_info':'school-info','account':'account'}.get(request.endpoint, '') %}
+
+  <div class="sidebar-backdrop" data-sidebar-backdrop></div>
+
+  <aside class="sidebar" data-sidebar aria-label="Portal navigation">
+    <button type="button" class="sidebar-close" data-sidebar-close aria-label="Close menu">{{ icon('x', 22) }}</button>
+
+    <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Arandia College seal">
+      <span>
+        <strong>{{ school.name|upper }}</strong>
+        <small>Student Portal</small>
+      </span>
+    </a>
+
+    <nav class="side-nav">
+      <a class="side-link {{ 'is-active' if active == 'dashboard' }}" href="{{ url_for('dashboard') }}">
+        {{ icon('home') }}<span>Dashboard</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'statement' }}" href="{{ url_for('statement') }}">
+        {{ icon('receipt') }}<span>Account Statement</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'cases' }}" href="{{ url_for('cases') }}">
+        {{ icon('gavel') }}<span>Cases</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'school-info' }}" href="{{ url_for('school_info') }}">
+        {{ icon('school') }}<span>School Info</span>
+      </a>
+      <a class="side-link {{ 'is-active' if active == 'account' }}" href="{{ url_for('account') }}">
+        {{ icon('user') }}<span>Account Info</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-banner">
+      <span>Academic Year</span>
+      <strong>{{ school.academic_year }}</strong>
+      <small>{{ school.semester }}</small>
+    </div>
+
+    <div class="sidebar-footer">
+      <a class="logout-link" href="{{ url_for('logout') }}">
+        {{ icon('logout') }}<span>Log Out</span>
+      </a>
+    </div>
+  </aside>
+
+  <div class="portal-shell">
+    <header class="topbar">
+      <button type="button" class="menu-toggle" data-sidebar-toggle aria-label="Open menu" aria-expanded="false">
+        {{ icon('menu', 24) }}
+      </button>
+
+      <form class="topbar-search" action="{{ url_for('search') }}" method="get" role="search">
+        {{ icon('search', 19) }}
+        <input type="search" name="q" value="{{ q if q is defined else '' }}" placeholder="Search..." aria-label="Search the portal">
+      </form>
+
+      <div class="topbar-actions">
+        <div class="menu" data-menu>
+          <button type="button" class="icon-button bell-button" data-menu-button aria-label="Notifications" aria-expanded="false">
+            {{ icon('bell', 21) }}
+            {% if notifications %}
+            <span class="notif-count">{{ notifications|length }}</span>
+            {% endif %}
+          </button>
+          <div class="menu-panel notices-panel" data-menu-panel>
+            <div class="menu-panel-head">
+              <strong>Notifications</strong>
+              <span>{{ notifications|length }} new</span>
+            </div>
+            {% for note in notifications %}
+            <a class="notice-item" href="{{ url_for('statement') if 'balance' in note.title|lower else url_for('cases') }}">
+              <span class="notice-dot"></span>
+              <span>
+                <strong>{{ note.title }}</strong>
+                <small>{{ note.body }}</small>
+                <time>{{ note.time }}</time>
+              </span>
+            </a>
+            {% else %}
+            <p class="menu-empty">No new notifications.</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <span class="topbar-divider"></span>
+
+        <div class="menu" data-menu>
+          <button type="button" class="profile-button" data-menu-button aria-expanded="false">
+            {{ avatar(user) }}
+            <span class="profile-copy">
+              <strong>{{ user.full_name }}</strong>
+              <small>{{ user.program }} &middot; {{ user.year_level }}</small>
+            </span>
+            {{ icon('chevron-down', 16, 'profile-chevron') }}
+          </button>
+          <div class="menu-panel profile-panel" data-menu-panel>
+            <div class="profile-panel-head">
+              {{ avatar(user, 'lg') }}
+              <span>
+                <strong>{{ user.full_name }}</strong>
+                <small>{{ user.email }}</small>
+              </span>
+            </div>
+            <a href="{{ url_for('account') }}">{{ icon('user', 17) }} Account Information</a>
+            <a href="{{ url_for('statement') }}">{{ icon('receipt', 17) }} Account Statement</a>
+            <a class="danger-link" href="{{ url_for('logout') }}">{{ icon('logout', 17) }} Log Out</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="portal-main">
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

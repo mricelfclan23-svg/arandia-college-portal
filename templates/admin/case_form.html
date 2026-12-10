@@ -1,0 +1,79 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon %}
+{% block title %}{{ 'Edit Case' if entry else 'Add Case' }}{% endblock %}
+
+{% block content %}
+<div class="page-head admin-page-head">
+  <div>
+    <p class="eyebrow">Student conduct</p>
+    <h1>{{ 'Edit Case Record' if entry else 'Add Case Record' }}</h1>
+    <p>{{ 'Correct this conduct record for the student.' if entry else 'Post a new conduct record to a student profile.' }}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_cases') }}">{{ icon('arrow-right', 16, 'icon-back') }} Back to Cases</a>
+</div>
+
+<div class="admin-form-layout admin-form-layout-narrow">
+  <section class="panel admin-form-panel">
+    <header class="panel-head">
+      <h2>{{ icon('gavel', 21, 'panel-icon') }} Case Details</h2>
+    </header>
+    <form method="post" class="admin-form">
+      <div class="field">
+        <label for="student_id">Student</label>
+        <select id="student_id" name="student_id" required>
+          <option value="">Choose a student</option>
+          {% for student in all_students %}
+          <option value="{{ student.id }}" {{ 'selected' if form.get('student_id')|string == student.id|string }}>{{ student.full_name }} ({{ student.student_id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="date">Date</label>
+          <input id="date" type="date" name="date" value="{{ form.get('date', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="case_no">Case Number</label>
+          <input id="case_no" type="text" name="case_no" value="{{ form.get('case_no', '') }}" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3" placeholder="Describe the case record" required>{{ form.get('description', '') }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status" required>
+          <option value="Open" {{ 'selected' if form.get('status') == 'Open' }}>Open</option>
+          <option value="Resolved" {{ 'selected' if form.get('status') == 'Resolved' }}>Resolved</option>
+          <option value="Dismissed" {{ 'selected' if form.get('status') == 'Dismissed' }}>Dismissed</option>
+        </select>
+      </div>
+
+      <div class="admin-form-actions">
+        <button class="btn btn-primary" type="submit">{{ icon('check', 18) }} {{ 'Save Changes' if entry else 'Add Case' }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin_cases') }}">Cancel</a>
+      </div>
+    </form>
+
+    {% if entry %}
+    <div class="admin-danger-zone">
+      <div><strong>Delete this case</strong><p>This removes the record from the student profile.</p></div>
+      <form method="post" action="{{ url_for('admin_case_delete', case_id=entry.id) }}" onsubmit="return confirm('Delete this case record? This cannot be undone.');">
+        <button class="btn btn-danger btn-sm" type="submit">{{ icon('x', 16) }} Delete</button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="admin-side-card">
+    <span class="admin-side-icon">{{ icon('shield', 30) }}</span>
+    <h2>Case records</h2>
+    <p>Keep descriptions factual. Set the case to Open, Resolved, or Dismissed so the student sees the correct status.</p>
+    <div class="admin-side-note">{{ icon('info', 16) }} The student case page updates as soon as you save.</div>
+  </aside>
+</div>
+{% endblock %}
