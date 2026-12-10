@@ -1549,6 +1549,11 @@ dd {
   letter-spacing: 0.2px;
 }
 
+.avatar-photo {
+  object-fit: cover;
+  background: #dfe9f6;
+}
+
 .avatar-lg {
   width: 47px;
   height: 47px;
@@ -4490,4 +4495,46 @@ dd {
   .admin-page-actions .btn {
     width: 100%;
   }
+}
+
+/* Staff approval cards */
+.approval-list {
+  display: grid;
+  gap: 16px;
+}
+
+.approval-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px;
+  border: 1px solid #e1e9f4;
+  border-radius: 14px;
+  background: #fbfdff;
+}
+
+.approval-person {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.approval-person strong,
+.approval-person small {
+  display: block;
+}
+
+.approval-person strong {
+  color: var(--navy-900);
+}
+
+.approval-person small {
+  color: #61708a;
+}
+
+.approval-actions {
+  display: flex;
+  gap: 10px;
 }

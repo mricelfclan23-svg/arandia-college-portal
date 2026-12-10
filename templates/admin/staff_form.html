@@ -18,7 +18,7 @@
       <h2>{{ icon('shield', 21, 'panel-icon') }} Staff Information</h2>
       <span class="panel-note">ID No. {{ member.faculty_id }}</span>
     </header>
-    <form method="post" class="admin-form">
+    <form method="post" class="admin-form" enctype="multipart/form-data">
       <div class="form-grid">
         <div class="field">
           <label for="full_name">Full Name</label>
@@ -54,9 +54,29 @@
 
       <div class="form-grid">
         <div class="field">
+          <label for="role">Rank</label>
+          {% if staff.role == 'Principal' %}
+          <select id="role" name="role">
+            <option value="Faculty" {{ 'selected' if form.get('role', member.role) == 'Faculty' }}>Faculty</option>
+            <option value="Principal" {{ 'selected' if form.get('role', member.role) == 'Principal' }}>Principal</option>
+          </select>
+          {% else %}
+          <input id="role" type="text" value="{{ member.role }}" disabled>
+          {% endif %}
+        </div>
+        <div class="field">
+          <label for="photo">2x2 Picture</label>
+          <input id="photo" type="file" name="photo" accept="image/png, image/jpeg">
+          <small class="field-hint">Leave blank to keep the current picture.</small>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
           <label for="status">Account Status</label>
           <select id="status" name="status" required {{ 'disabled' if member.id == staff.id }}>
             <option value="Active" {{ 'selected' if form.get('status', 'Active') == 'Active' }}>Active</option>
+            <option value="Pending" {{ 'selected' if form.get('status') == 'Pending' }}>Pending (waiting for approval)</option>
             <option value="Inactive" {{ 'selected' if form.get('status') == 'Inactive' }}>Inactive</option>
           </select>
           {% if member.id == staff.id %}
@@ -85,6 +105,7 @@
     <dl class="admin-side-facts">
       <div><dt>Department</dt><dd>{{ member.department }}</dd></div>
       <div><dt>Faculty ID</dt><dd>{{ member.faculty_id }}</dd></div>
+      <div><dt>Rank</dt><dd>{{ member.role }}</dd></div>
       <div><dt>Phone</dt><dd>{{ member.contact_number }}</dd></div>
       <div><dt>Access</dt><dd>Admin Station</dd></div>
     </dl>

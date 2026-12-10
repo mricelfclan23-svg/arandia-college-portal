@@ -31,7 +31,7 @@
       <header class="panel-head">
         <h2>{{ icon('edit', 21, 'panel-icon') }} Contact Details</h2>
       </header>
-      <form method="post" class="account-form">
+      <form method="post" class="account-form" enctype="multipart/form-data">
         <div class="form-grid">
           <div class="field">
             <label for="contact_number">Contact Number</label>
@@ -41,6 +41,11 @@
             <label for="address">Address</label>
             <input id="address" type="text" name="address" autocomplete="street-address" value="{{ user.address }}" placeholder="Barangay, City" required>
           </div>
+        </div>
+        <div class="field">
+          <label for="photo">2x2 Picture <span>(optional)</span></label>
+          <input id="photo" type="file" name="photo" accept="image/png, image/jpeg">
+          <small class="field-hint">JPG or PNG. Leave blank to keep your current picture.</small>
         </div>
         <button type="submit" class="btn btn-primary">{{ icon('check', 18) }} Save Changes</button>
       </form>

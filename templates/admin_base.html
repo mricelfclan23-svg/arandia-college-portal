@@ -14,7 +14,7 @@
   <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
 </head>
 <body class="portal-page admin-page">
-  {% set active = {'admin_dashboard':'dashboard','admin_students':'students','admin_student_new':'students','admin_student_edit':'students','admin_statements':'statements','admin_statement_new':'statements','admin_statement_edit':'statements','admin_cases':'cases','admin_case_new':'cases','admin_case_edit':'cases','admin_school':'school','admin_staff':'staff','admin_staff_edit':'staff'}.get(request.endpoint, '') %}
+  {% set active = {'admin_dashboard':'dashboard','admin_students':'students','admin_student_new':'students','admin_student_edit':'students','admin_statements':'statements','admin_statement_new':'statements','admin_statement_edit':'statements','admin_cases':'cases','admin_case_new':'cases','admin_case_edit':'cases','admin_school':'school','admin_staff':'staff','admin_staff_edit':'staff','admin_approvals':'approvals'}.get(request.endpoint, '') %}
 
   <div class="sidebar-backdrop" data-sidebar-backdrop></div>
 
@@ -48,12 +48,17 @@
       <a class="side-link {{ 'is-active' if active == 'staff' }}" href="{{ url_for('admin_staff') }}">
         {{ icon('shield') }}<span>Faculty &amp; Staff</span>
       </a>
+      {% if staff.role == 'Principal' %}
+      <a class="side-link {{ 'is-active' if active == 'approvals' }}" href="{{ url_for('admin_approvals') }}">
+        {{ icon('check') }}<span>Staff Approvals{% if pending_staff %} ({{ pending_staff }}){% endif %}</span>
+      </a>
+      {% endif %}
     </nav>
 
     <div class="sidebar-banner admin-sidebar-note">
       <span>Signed in as</span>
       <strong>{{ staff.position }}</strong>
-      <small>{{ staff.department }}</small>
+      <small>{{ staff.role }}{% if staff.department %} &middot; {{ staff.department }}{% endif %}</small>
     </div>
 
     <div class="sidebar-footer admin-sidebar-footer">

@@ -19,7 +19,7 @@
     </header>
     <div class="table-wrap">
       <table class="data-table admin-table">
-        <thead><tr><th>Staff Member</th><th>Position</th><th>Department</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Staff Member</th><th>Rank</th><th>Position</th><th>Department</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {% for member in members %}
           <tr>
@@ -29,6 +29,7 @@
                 <span><strong>{{ member.full_name }}</strong><small>ID No. {{ member.faculty_id }}</small></span>
               </div>
             </td>
+            <td>{{ member.role }}</td>
             <td>{{ member.position }}</td>
             <td>{{ member.department }}</td>
             <td>{{ status_badge(member.status) }}</td>
@@ -37,7 +38,7 @@
             </td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="empty-cell">No staff accounts yet.</td></tr>
+          <tr><td colspan="6" class="empty-cell">No staff accounts yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -48,7 +49,7 @@
     <header class="panel-head">
       <h2>{{ icon('user', 21, 'panel-icon') }} Add Staff Account</h2>
     </header>
-    <form method="post" class="admin-form">
+    <form method="post" class="admin-form" enctype="multipart/form-data">
       <div class="field">
         <label for="full_name">Full Name</label>
         <input id="full_name" type="text" name="full_name" value="{{ form.get('full_name', '') }}" autocomplete="name" required>
@@ -74,12 +75,17 @@
         <input id="department" type="text" name="department" value="{{ form.get('department', '') }}" placeholder="Registrar's Office" required>
       </div>
       <div class="field">
+        <label for="photo">2x2 Picture</label>
+        <input id="photo" type="file" name="photo" accept="image/png, image/jpeg">
+        <small class="field-hint">JPG or PNG. A 2x2 photo works best.</small>
+      </div>
+      <div class="field">
         <label for="password">Temporary Password</label>
         <input id="password" type="password" name="password" placeholder="At least 8 characters" minlength="8" required>
       </div>
       <button class="btn btn-primary btn-block" type="submit">{{ icon('check', 18) }} Create Staff Account</button>
     </form>
-    <div class="admin-side-note">{{ icon('info', 16) }} Staff accounts can open the admin station and manage student records and school information.</div>
+    <div class="admin-side-note">{{ icon('info', 16) }} {% if staff.role == 'Principal' %}You are the principal. Accounts you add open at once.{% else %}A new account waits for the principal's approval before it can open the admin station.{% endif %}</div>
   </aside>
 </div>
 {% endblock %}

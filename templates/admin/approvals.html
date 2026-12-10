@@ -1,0 +1,45 @@
+{% extends "admin_base.html" %}
+{% from "macros.html" import icon, avatar %}
+{% block title %}Staff Approvals{% endblock %}
+
+{% block content %}
+<div class="admin-page-head">
+  <div>
+    <p class="eyebrow">Principal only</p>
+    <h1>Staff Approvals</h1>
+    <p>New staff accounts stay closed until you approve them.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_staff') }}">{{ icon('shield', 16) }} Faculty &amp; Staff</a>
+</div>
+
+<section class="panel admin-panel">
+  <header class="panel-head">
+    <h2>{{ icon('check', 21, 'panel-icon') }} Waiting for approval</h2>
+    <span class="panel-note">{{ pending|length }} pending</span>
+  </header>
+  <div class="approval-list">
+    {% for member in pending %}
+    <article class="approval-card">
+      <div class="approval-person">
+        {{ avatar(member, 'lg') }}
+        <span>
+          <strong>{{ member.full_name }}</strong>
+          <small>ID No. {{ member.faculty_id }} &middot; {{ member.position }}</small>
+          <small>{{ member.contact_number or 'No phone' }} &middot; {{ member.address or 'No address' }}</small>
+        </span>
+      </div>
+      <div class="approval-actions">
+        <form method="post" action="{{ url_for('admin_staff_approve', staff_id=member.id) }}">
+          <button class="btn btn-primary btn-sm" type="submit">{{ icon('check', 16) }} Approve</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_staff_reject', staff_id=member.id) }}">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ icon('x', 16) }} Not approve</button>
+        </form>
+      </div>
+    </article>
+    {% else %}
+    <p class="empty-cell">No staff account is waiting for approval.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

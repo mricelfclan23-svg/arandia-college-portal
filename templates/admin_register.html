@@ -42,9 +42,9 @@
         {{ flashes() }}
         <p class="eyebrow">Admin station</p>
         <h1>Create staff account.</h1>
-        <p class="auth-intro">Use your teacher or faculty ID number. You will log in with this ID.</p>
+        <p class="auth-intro">Use your teacher or faculty ID number. You will log in with this ID. The principal must approve your account before you can open the admin station.</p>
 
-        <form method="post" class="stack-form">
+        <form method="post" class="stack-form" enctype="multipart/form-data">
           <div class="field">
             <label for="full_name">Full Name</label>
             <input id="full_name" type="text" name="full_name" autocomplete="name" placeholder="Juan Dela Cruz" value="{{ form.get('full_name', '') }}" required autofocus>
@@ -75,6 +75,12 @@
           <div class="field">
             <label for="department">Department <span>(optional)</span></label>
             <input id="department" type="text" name="department" placeholder="Senior High School" value="{{ form.get('department', '') }}">
+          </div>
+
+          <div class="field">
+            <label for="photo">2x2 Picture <span>(optional)</span></label>
+            <input id="photo" type="file" name="photo" accept="image/png, image/jpeg">
+            <small class="field-hint">JPG or PNG. A 2x2 photo works best.</small>
           </div>
 
           <div class="form-grid">

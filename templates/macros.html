@@ -63,9 +63,13 @@
 {%- endmacro %}
 
 {% macro avatar(user, size='md') -%}
+{% if user.photo %}
+<img class="avatar avatar-{{ size }} avatar-photo" src="{{ url_for('static', filename='uploads/' ~ user.photo) }}" alt="{{ user.full_name }}">
+{% else %}
 {% set name_parts = user.full_name.split() %}
 {% set initials = user.initials if user.initials is defined and user.initials else ((name_parts[0][0] if name_parts else '') ~ (name_parts[-1][0] if name_parts|length > 1 else '')) %}
 <span class="avatar avatar-{{ size }}" aria-hidden="true">{{ initials|upper }}</span>
+{% endif %}
 {%- endmacro %}
 
 {% macro status_badge(status) -%}

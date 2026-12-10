@@ -4,6 +4,7 @@ import sqlite3
 from datetime import datetime
 from functools import wraps
 from pathlib import Path
+from uuid import uuid4
 
 from flask import (
     Flask,
@@ -94,6 +95,7 @@ def create_app():
                 password_hash TEXT NOT NULL,
                 student_id TEXT NOT NULL UNIQUE,
                 lrn TEXT NOT NULL DEFAULT '',
+                photo TEXT NOT NULL DEFAULT '',
                 program TEXT NOT NULL,
                 year_level TEXT NOT NULL,
                 section TEXT NOT NULL,
@@ -132,6 +134,8 @@ def create_app():
                 department TEXT NOT NULL DEFAULT '',
                 contact_number TEXT NOT NULL DEFAULT '',
                 address TEXT NOT NULL DEFAULT '',
+                photo TEXT NOT NULL DEFAULT '',
+                role TEXT NOT NULL DEFAULT 'Faculty',
                 status TEXT NOT NULL DEFAULT 'Active',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
@@ -170,6 +174,8 @@ def create_app():
                     department TEXT NOT NULL DEFAULT '',
                     contact_number TEXT NOT NULL DEFAULT '',
                     address TEXT NOT NULL DEFAULT '',
+                    photo TEXT NOT NULL DEFAULT '',
+                    role TEXT NOT NULL DEFAULT 'Faculty',
                     status TEXT NOT NULL DEFAULT 'Active',
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
@@ -186,6 +192,22 @@ def create_app():
                 """
             )
             db.execute("DROP TABLE staff_old")
+
+        staff_columns = {row["name"] for row in db.execute("PRAGMA table_info(staff)")}
+        if "photo" not in staff_columns:
+            db.execute("ALTER TABLE staff ADD COLUMN photo TEXT NOT NULL DEFAULT ''")
+        if "role" not in staff_columns:
+            db.execute("ALTER TABLE staff ADD COLUMN role TEXT NOT NULL DEFAULT 'Faculty'")
+
+        if "photo" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
+            db.execute("ALTER TABLE users ADD COLUMN photo TEXT NOT NULL DEFAULT ''")
+
+        if db.execute("SELECT COUNT(*) FROM staff WHERE role = 'Principal'").fetchone()[0] == 0:
+            first = db.execute(
+                "SELECT id FROM staff WHERE status = 'Active' ORDER BY id LIMIT 1"
+            ).fetchone()
+            if first:
+                db.execute("UPDATE staff SET role = 'Principal' WHERE id = ?", (first["id"],))
 
         db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_faculty_id ON staff (faculty_id)"
@@ -222,6 +244,19 @@ def create_app():
             db.close()
 
     app.teardown_appcontext(close_db)
+
+    UPLOAD_DIR = BASE_DIR / "static" / "uploads"
+
+    def save_photo(file_storage):
+        if file_storage is None or not file_storage.filename:
+            return None
+        ext = file_storage.filename.rsplit(".", 1)[-1].lower()
+        if ext not in ("jpg", "jpeg", "png"):
+            raise ValueError("Use a JPG or PNG picture.")
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+        name = f"{uuid4().hex}.{ext}"
+        file_storage.save(UPLOAD_DIR / name)
+        return name
 
     @app.before_request
     def load_logged_in_user():
@@ -260,6 +295,11 @@ def create_app():
             "current_year": datetime.now().year,
             "user": g.get("user"),
             "staff": g.get("staff"),
+            "pending_staff": (
+                query_db("SELECT COUNT(*) FROM staff WHERE status = 'Pending'", one=True)[0]
+                if g.get("staff") and g.staff.get("role") == "Principal"
+                else 0
+            ),
         }
 
     @app.template_filter("peso")
@@ -290,6 +330,19 @@ def create_app():
             if g.staff is None:
                 flash("Please log in to open the admin station.", "info")
                 return redirect(url_for("admin_login", next=request.path))
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    def principal_required(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if g.staff is None:
+                flash("Please log in to open the admin station.", "info")
+                return redirect(url_for("admin_login", next=request.path))
+            if g.staff.get("role") != "Principal":
+                flash("Only the principal can approve staff accounts.", "error")
+                return redirect(url_for("admin_dashboard"))
             return view(*args, **kwargs)
 
         return wrapped
@@ -409,6 +462,11 @@ def create_app():
             confirm = request.form.get("confirm_password", "")
 
             errors = []
+            photo = None
+            try:
+                photo = save_photo(request.files.get("photo"))
+            except ValueError as error:
+                errors.append(str(error))
             if len(full_name) < 3:
                 errors.append("Enter your full name.")
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
@@ -444,8 +502,8 @@ def create_app():
                         """
                         INSERT INTO users
                             (full_name, email, password_hash, student_id, lrn, program,
-                             year_level, section, contact_number, address, status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
+                             year_level, section, contact_number, address, photo, status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
                         """,
                         (
                             full_name,
@@ -458,6 +516,7 @@ def create_app():
                             section,
                             contact,
                             address,
+                            photo or "",
                         ),
                     )
                     get_db().commit()
@@ -551,13 +610,18 @@ def create_app():
             if not contact or not address:
                 flash("Add both a contact number and an address.", "error")
             else:
+                photo = None
+                try:
+                    photo = save_photo(request.files.get("photo"))
+                except ValueError as error:
+                    flash(str(error), "error")
                 db = get_db()
                 db.execute(
-                    "UPDATE users SET contact_number = ?, address = ? WHERE id = ?",
-                    (contact, address, g.user["id"]),
+                    "UPDATE users SET contact_number = ?, address = ?, photo = ? WHERE id = ?",
+                    (contact, address, photo or g.user["photo"], g.user["id"]),
                 )
                 db.commit()
-                flash("Your contact details were updated.", "success")
+                flash("Your details were updated.", "success")
                 return redirect(url_for("account"))
 
         totals = get_balance(g.user["id"])
@@ -633,6 +697,11 @@ def create_app():
             password = request.form.get("password", "")
             confirm = request.form.get("confirm_password", "")
             errors = []
+            photo = None
+            try:
+                photo = save_photo(request.files.get("photo"))
+            except ValueError as error:
+                errors.append(str(error))
             if len(values["full_name"]) < 3:
                 errors.append("Enter your full name.")
             if not re.match(r"^[A-Za-z0-9-]{3,20}$", values["faculty_id"]):
@@ -655,22 +724,29 @@ def create_app():
                 for message in errors:
                     flash(message, "error")
             else:
+                is_first = query_db("SELECT COUNT(*) FROM staff", one=True)[0] == 0
+                status = "Active" if is_first else "Pending"
+                role = "Principal" if is_first else "Faculty"
                 db = get_db()
                 db.execute(
                     """
                     INSERT INTO staff
                         (full_name, faculty_id, password_hash, position, department,
-                         contact_number, address, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Active')
+                         contact_number, address, photo, role, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         values["full_name"], values["faculty_id"],
                         generate_password_hash(password), values["position"],
                         values["department"], values["contact_number"], values["address"],
+                        photo or "", role, status,
                     ),
                 )
                 db.commit()
-                flash("Your staff account is ready. Log in with your faculty ID.", "success")
+                if status == "Pending":
+                    flash("Your account is waiting for the principal's approval.", "info")
+                else:
+                    flash("Your principal account is ready. Log in with your faculty ID.", "success")
                 return redirect(url_for("admin_login"))
 
         return render_template("admin_register.html", form=form)
@@ -692,6 +768,8 @@ def create_app():
 
             if member is None or not check_password_hash(member["password_hash"], password):
                 flash("The faculty ID or password is not correct.", "error")
+            elif member["status"] == "Pending":
+                flash("Your account is waiting for the principal's approval.", "info")
             elif member["status"] != "Active":
                 flash("This staff account is inactive. Contact the portal administrator.", "error")
             else:
@@ -821,6 +899,11 @@ def create_app():
             }
             password = request.form.get("password", "")
             errors = []
+            photo = None
+            try:
+                photo = save_photo(request.files.get("photo"))
+            except ValueError as error:
+                errors.append(str(error))
             if len(values["full_name"]) < 3:
                 errors.append("Enter the student's full name.")
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", values["email"]):
@@ -857,14 +940,14 @@ def create_app():
                     """
                     INSERT INTO users
                         (full_name, email, password_hash, student_id, lrn, program,
-                         year_level, section, contact_number, address, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         year_level, section, contact_number, address, photo, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         values["full_name"], values["email"], generate_password_hash(password),
                         values["student_id"], values["lrn"], values["strand"],
                         values["year_level"], values["section"], values["contact_number"],
-                        values["address"], values["status"],
+                        values["address"], photo or "", values["status"],
                     ),
                 )
                 db.commit()
@@ -906,6 +989,11 @@ def create_app():
             }
             password = request.form.get("password", "")
             errors = []
+            photo = None
+            try:
+                photo = save_photo(request.files.get("photo"))
+            except ValueError as error:
+                errors.append(str(error))
             if len(values["full_name"]) < 3:
                 errors.append("Enter the student's full name.")
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", values["email"]):
@@ -947,14 +1035,15 @@ def create_app():
                     """
                     UPDATE users
                     SET full_name = ?, email = ?, student_id = ?, lrn = ?, program = ?,
-                        year_level = ?, section = ?, contact_number = ?, address = ?, status = ?
+                        year_level = ?, section = ?, contact_number = ?, address = ?,
+                        photo = ?, status = ?
                     WHERE id = ?
                     """,
                     (
                         values["full_name"], values["email"], values["student_id"],
                         values["lrn"], values["strand"], values["year_level"],
                         values["section"], values["contact_number"], values["address"],
-                        values["status"], user_id,
+                        photo or student["photo"], values["status"], user_id,
                     ),
                 )
                 if password:
@@ -1331,6 +1420,11 @@ def create_app():
             }
             password = request.form.get("password", "")
             errors = []
+            photo = None
+            try:
+                photo = save_photo(request.files.get("photo"))
+            except ValueError as error:
+                errors.append(str(error))
             if len(values["full_name"]) < 3:
                 errors.append("Enter the staff member's full name.")
             if not re.match(r"^[A-Za-z0-9-]{3,20}$", values["faculty_id"]):
@@ -1352,17 +1446,24 @@ def create_app():
                     """
                     INSERT INTO staff
                         (full_name, faculty_id, password_hash, position, department,
-                         contact_number, address, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Active')
+                         contact_number, address, photo, role, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Faculty', ?)
                     """,
                     (
                         values["full_name"], values["faculty_id"], generate_password_hash(password),
                         values["position"], values["department"],
-                        values["contact_number"], values["address"],
+                        values["contact_number"], values["address"], photo or "",
+                        "Active" if g.staff["role"] == "Principal" else "Pending",
                     ),
                 )
                 db.commit()
-                flash(f"Staff account for {values['full_name']} was created.", "success")
+                if g.staff["role"] == "Principal":
+                    flash(f"Staff account for {values['full_name']} was created.", "success")
+                else:
+                    flash(
+                        f"Staff account for {values['full_name']} is waiting for the principal's approval.",
+                        "info",
+                    )
                 return redirect(url_for("admin_staff"))
 
         members = query_db("SELECT * FROM staff ORDER BY full_name COLLATE NOCASE")
@@ -1387,8 +1488,16 @@ def create_app():
                 "address": request.form.get("address", "").strip(),
                 "status": request.form.get("status", "Active").strip(),
             }
+            role = request.form.get("role", member["role"]).strip()
+            if g.staff["role"] != "Principal":
+                role = member["role"]
             password = request.form.get("password", "")
             errors = []
+            photo = None
+            try:
+                photo = save_photo(request.files.get("photo"))
+            except ValueError as error:
+                errors.append(str(error))
             if len(values["full_name"]) < 3:
                 errors.append("Enter the staff member's full name.")
             if not re.match(r"^[A-Za-z0-9-]{3,20}$", values["faculty_id"]):
@@ -1397,10 +1506,14 @@ def create_app():
                 errors.append("Enter the staff position.")
             if not values["department"]:
                 errors.append("Enter the department.")
-            if values["status"] not in ("Active", "Inactive"):
+            if values["status"] not in ("Active", "Pending", "Inactive"):
                 errors.append("Choose a valid account status.")
+            if role not in ("Principal", "Faculty"):
+                errors.append("Choose a valid rank.")
             if staff_id == g.staff["id"] and values["status"] != "Active":
                 errors.append("You cannot deactivate your own account.")
+            if staff_id == g.staff["id"] and role != "Principal":
+                errors.append("You cannot remove your own principal rank.")
             if password and len(password) < 8:
                 errors.append("Use at least 8 characters for the new password.")
             if query_db(
@@ -1417,13 +1530,14 @@ def create_app():
                     """
                                             UPDATE staff
                         SET full_name = ?, faculty_id = ?, position = ?, department = ?,
-                            contact_number = ?, address = ?, status = ?
+                            contact_number = ?, address = ?, photo = ?, role = ?, status = ?
                         WHERE id = ?
                         """,
                     (
                         values["full_name"], values["faculty_id"], values["position"],
                         values["department"], values["contact_number"],
-                        values["address"], values["status"], staff_id,
+                        values["address"], photo or member["photo"], role,
+                        values["status"], staff_id,
                     ),
                 )
                 if password:
@@ -1436,6 +1550,36 @@ def create_app():
                 return redirect(url_for("admin_staff_edit", staff_id=staff_id))
 
         return render_template("admin/staff_form.html", member=member, form=form)
+
+    @app.route("/admin/approvals")
+    @principal_required
+    def admin_approvals():
+        pending = query_db("SELECT * FROM staff WHERE status = 'Pending' ORDER BY id")
+        return render_template("admin/approvals.html", pending=pending)
+
+    @app.route("/admin/staff/<int:staff_id>/approve", methods=("POST",))
+    @principal_required
+    def admin_staff_approve(staff_id):
+        row = query_db("SELECT * FROM staff WHERE id = ?", (staff_id,), one=True)
+        if row is None:
+            abort(404)
+        db = get_db()
+        db.execute("UPDATE staff SET status = 'Active' WHERE id = ?", (staff_id,))
+        db.commit()
+        flash(f"{row['full_name']} can now open the admin station.", "success")
+        return redirect(request.referrer or url_for("admin_approvals"))
+
+    @app.route("/admin/staff/<int:staff_id>/reject", methods=("POST",))
+    @principal_required
+    def admin_staff_reject(staff_id):
+        row = query_db("SELECT * FROM staff WHERE id = ?", (staff_id,), one=True)
+        if row is None:
+            abort(404)
+        db = get_db()
+        db.execute("UPDATE staff SET status = 'Inactive' WHERE id = ?", (staff_id,))
+        db.commit()
+        flash(f"{row['full_name']} was not approved.", "info")
+        return redirect(request.referrer or url_for("admin_approvals"))
 
     @app.errorhandler(404)
     def not_found(_error):
