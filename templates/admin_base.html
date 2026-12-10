@@ -101,7 +101,7 @@
               {{ avatar(staff, 'lg') }}
               <span>
                 <strong>{{ staff.full_name }}</strong>
-                <small>{{ staff.email }}</small>
+                <small>ID No. {{ staff.faculty_id }}</small>
               </span>
             </div>
             <a href="{{ url_for('admin_staff_edit', staff_id=staff.id) }}">{{ icon('user', 17) }} My Staff Profile</a>

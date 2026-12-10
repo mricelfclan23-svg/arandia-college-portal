@@ -103,22 +103,22 @@
       <div class="section-heading">
         <div>
           <p class="eyebrow">Academics</p>
-          <h2>Programs for a changing world.</h2>
+          <h2>Strands for every path.</h2>
         </div>
-        <p>Choose a path that matches your goals. Every program pairs strong fundamentals with hands-on practice.</p>
+        <p>Choose a strand that matches your goals. Every strand pairs strong fundamentals with hands-on practice.</p>
       </div>
       <div class="program-grid">
-        {% for program in programs %}
+        {% for strand in strands %}
         <article class="program-card">
           <span class="program-number">0{{ loop.index }}</span>
           <span class="program-icon">{{ icon('book', 24) }}</span>
-          <h3>{{ program }}</h3>
+          <h3>{{ strand }}</h3>
           <p>
-            {% if 'Information' in program %}Build software, systems, and digital solutions.
-            {% elif 'Accountancy' in program %}Master financial reporting, audit, and analysis.
-            {% elif 'Business' in program %}Lead teams, operations, and enterprises.
-            {% elif 'Education' in program %}Shape young learners with strong teaching practice.
-            {% else %}Study justice, public safety, and community service.{% endif %}
+            {% if strand == 'STEM' %}Science, technology, engineering, and mathematics.
+            {% elif strand == 'HUMMS' %}Humanities and social sciences.
+            {% elif strand == 'GAS' %}General academic strand for flexible paths.
+            {% elif strand == 'TVL' %}Technical-vocational and livelihood skills.
+            {% else %}Business, accountancy, and management.{% endif %}
           </p>
           <span class="program-arrow">{{ icon('arrow-right', 18) }}</span>
         </article>
@@ -132,7 +132,7 @@
         <h2>Talk to the campus.</h2>
         <p>Visit the registrar, call the front desk, or send an email. We are ready to help with enrollment and account questions.</p>
         <div class="contact-list">
-          <a href="tel:+63281234567">{{ icon('phone', 20) }}<span><small>Phone</small>{{ school.phone }}</span></a>
+          <a href="tel:+63288224710">{{ icon('phone', 20) }}<span><small>Phone</small>{{ school.phone }}</span></a>
           <a href="mailto:{{ school.email }}">{{ icon('mail', 20) }}<span><small>Email</small>{{ school.email }}</span></a>
           <div>{{ icon('pin', 20) }}<span><small>Campus</small>{{ school.address }}</span></div>
         </div>

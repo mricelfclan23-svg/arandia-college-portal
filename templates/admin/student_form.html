@@ -37,6 +37,13 @@
           {% if not student %}<small class="field-hint">Leave blank to use {{ suggested_student_id }}.</small>{% endif %}
         </div>
         <div class="field">
+          <label for="lrn">LRN</label>
+          <input id="lrn" type="text" name="lrn" inputmode="numeric" maxlength="12" placeholder="12-digit LRN" value="{{ form.get('lrn', '') }}" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
           <label for="status">Account Status</label>
           <select id="status" name="status" required>
             <option value="Active" {{ 'selected' if form.get('status', 'Active') == 'Active' }}>Active</option>
@@ -46,11 +53,12 @@
       </div>
 
       <div class="form-grid">
-        <div class="field">
-          <label for="program">Program</label>
-          <select id="program" name="program" required>
-            {% for program in programs %}
-            <option value="{{ program }}" {{ 'selected' if form.get('program') == program }}>{{ program }}</option>
+        <div class="field" id="strand-field">
+          <label for="strand">Strand <span>(Senior High School only)</span></label>
+          <select id="strand" name="strand">
+            <option value="">Not applicable</option>
+            {% for strand in strands %}
+            <option value="{{ strand }}" {{ 'selected' if form.get('strand') == strand }}>{{ strand }}</option>
             {% endfor %}
           </select>
         </div>
@@ -100,7 +108,7 @@
     <p>{{ student.student_id }}</p>
     <div class="admin-side-status">{{ status_badge(student.status) }}</div>
     <dl class="admin-side-facts">
-      <div><dt>Program</dt><dd>{{ student.program }}</dd></div>
+      <div><dt>Strand</dt><dd>{{ student.program|strand }}</dd></div>
       <div><dt>Year &amp; Section</dt><dd>{{ student.year_level }} &middot; {{ student.section }}</dd></div>
       <div><dt>Balance</dt><dd>{{ balance|peso }}</dd></div>
       <div><dt>Case Records</dt><dd>{{ case_count }}</dd></div>
@@ -119,4 +127,24 @@
     {% endif %}
   </aside>
 </div>
+
+<script>
+  (function () {
+    var yearSelect = document.getElementById('year_level');
+    var strandField = document.getElementById('strand-field');
+    var strandSelect = document.getElementById('strand');
+    var seniorYears = ['Grade 11', 'Grade 12'];
+
+    function syncStrand() {
+      var isSenior = seniorYears.indexOf(yearSelect.value) !== -1;
+      strandField.style.display = isSenior ? '' : 'none';
+      if (!isSenior) {
+        strandSelect.value = '';
+      }
+    }
+
+    yearSelect.addEventListener('change', syncStrand);
+    syncStrand();
+  })();
+</script>
 {% endblock %}

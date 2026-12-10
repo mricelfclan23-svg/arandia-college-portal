@@ -42,15 +42,15 @@
         {{ flashes() }}
         <p class="eyebrow">Admin station</p>
         <h1>Staff login.</h1>
-        <p class="auth-intro">Enter your faculty or staff email to manage the portal.</p>
+        <p class="auth-intro">Enter your teacher or faculty ID number to manage the portal.</p>
 
         <form method="post" class="stack-form">
           <input type="hidden" name="next" value="{{ next_url }}">
           <div class="field">
-            <label for="email">Staff Email</label>
+            <label for="faculty_id">Teacher / Faculty ID</label>
             <div class="input-wrap">
-              {{ icon('mail', 18) }}
-              <input id="email" type="email" name="email" autocomplete="username" placeholder="name@arandia.edu.ph" required autofocus>
+              {{ icon('user', 18) }}
+              <input id="faculty_id" type="text" name="faculty_id" autocomplete="username" placeholder="e.g. FAC-0001" required autofocus>
             </div>
           </div>
           <div class="field">
@@ -63,12 +63,7 @@
           <button class="btn btn-primary btn-block" type="submit">Open Admin Station {{ icon('arrow-right', 18) }}</button>
         </form>
 
-        <div class="demo-box admin-demo-box">
-          <span>{{ icon('shield', 17) }} Demo staff account</span>
-          <p><strong>Email:</strong> admin@arandia.edu.ph</p>
-          <p><strong>Password:</strong> admin1234</p>
-        </div>
-
+        <p class="auth-switch">New staff? <a href="{{ url_for('admin_register') }}">Create a staff account {{ icon('arrow-right', 15) }}</a></p>
         <p class="auth-switch">Student account? <a href="{{ url_for('login') }}">Open student login {{ icon('arrow-right', 15) }}</a></p>
       </div>
       <p class="auth-help">Authorized faculty and staff only. Contact the portal administrator for access.</p>

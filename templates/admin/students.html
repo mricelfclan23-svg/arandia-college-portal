@@ -17,7 +17,7 @@
 <form class="admin-filter-bar" action="{{ url_for('admin_students') }}" method="get">
   <div class="admin-filter-search">
     {{ icon('search', 18) }}
-    <input type="search" name="q" value="{{ q }}" placeholder="Search name, email, student ID, or program" aria-label="Search students">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search name, email, student ID, LRN, or strand" aria-label="Search students">
   </div>
   <select name="status" aria-label="Filter by status">
     <option value="">All statuses</option>
@@ -35,7 +35,7 @@
   <div class="table-wrap">
     <table class="data-table admin-table student-admin-table">
       <thead>
-        <tr><th>Student</th><th>Student ID</th><th>Program / Year</th><th>Contact</th><th>Balance</th><th>Cases</th><th>Status</th><th></th></tr>
+        <tr><th>Student</th><th>Student ID</th><th>LRN</th><th>Strand / Year</th><th>Contact</th><th>Balance</th><th>Cases</th><th>Status</th><th></th></tr>
       </thead>
       <tbody>
         {% for student in students %}
@@ -47,7 +47,8 @@
             </a>
           </td>
           <td class="nowrap">{{ student.student_id }}</td>
-          <td><span class="cell-stack"><strong>{{ student.program }}</strong><small>{{ student.year_level }} &middot; {{ student.section }}</small></span></td>
+          <td class="nowrap">{{ student.lrn or 'Not set' }}</td>
+          <td><span class="cell-stack"><strong>{{ student.program|strand }}</strong><small>{{ student.year_level }} &middot; {{ student.section }}</small></span></td>
           <td><span class="cell-stack"><strong>{{ student.contact_number or 'Not set' }}</strong><small>{{ student.address or 'No address' }}</small></span></td>
           <td class="amount">{{ student.balance|peso }}</td>
           <td>{{ student.case_count }}</td>
@@ -57,7 +58,7 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="8" class="empty-cell">No students match this search.</td></tr>
+        <tr><td colspan="9" class="empty-cell">No students match this search.</td></tr>
         {% endfor %}
       </tbody>
     </table>

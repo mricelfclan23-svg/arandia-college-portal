@@ -19,14 +19,28 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent
-PROGRAMS = [
-    "BS Information Technology",
-    "BS Accountancy",
-    "BS Business Administration",
-    "BS Elementary Education",
-    "BS Criminology",
+STRANDS = [
+    "STEM",
+    "HUMMS",
+    "GAS",
+    "TVL",
+    "ABM",
 ]
-YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"]
+SENIOR_HIGH_YEARS = ("Grade 11", "Grade 12")
+YEAR_LEVELS = [
+    "Grade 1",
+    "Grade 2",
+    "Grade 3",
+    "Grade 4",
+    "Grade 5",
+    "Grade 6",
+    "Grade 7",
+    "Grade 8",
+    "Grade 9",
+    "Grade 10",
+    "Grade 11",
+    "Grade 12",
+]
 
 SCHOOL = {
     "name": "Arandia College",
@@ -35,16 +49,13 @@ SCHOOL = {
         "A private educational institution committed to quality values-oriented, "
         "and technology-driven education for a progressive future."
     ),
-    "address": "123 Education St., Manila, Philippines",
+    "address": "Lot 1 Blk 1 Balarao St Airport Village",
     "academic_year": "2026 - 2027",
     "semester": "1st Semester",
     "founded": "1999",
     "email": "registrar@arandia.edu.ph",
-    "phone": "(02) 8123 4567",
+    "phone": "(02) 8822 4710",
 }
-
-ADMIN_EMAIL = "admin@arandia.edu.ph"
-ADMIN_PASSWORD = "admin1234"
 
 
 def create_app():
@@ -82,6 +93,7 @@ def create_app():
                 email TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 password_hash TEXT NOT NULL,
                 student_id TEXT NOT NULL UNIQUE,
+                lrn TEXT NOT NULL DEFAULT '',
                 program TEXT NOT NULL,
                 year_level TEXT NOT NULL,
                 section TEXT NOT NULL,
@@ -114,10 +126,12 @@ def create_app():
             CREATE TABLE IF NOT EXISTS staff (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 full_name TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                faculty_id TEXT NOT NULL DEFAULT '',
                 password_hash TEXT NOT NULL,
                 position TEXT NOT NULL DEFAULT 'Faculty Staff',
-                department TEXT NOT NULL DEFAULT 'Student Affairs',
+                department TEXT NOT NULL DEFAULT '',
+                contact_number TEXT NOT NULL DEFAULT '',
+                address TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'Active',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
@@ -132,77 +146,73 @@ def create_app():
             """
         )
 
-        if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
-            cursor = db.execute(
-                """
-                INSERT INTO users
-                    (full_name, email, password_hash, student_id, program,
-                     year_level, section, contact_number, address, status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    "Angelo Mendoza",
-                    "angelo@arandia.edu.ph",
-                    generate_password_hash("demo1234"),
-                    "2024-00123",
-                    "BS Information Technology",
-                    "2nd Year",
-                    "IT-2A",
-                    "0912 345 6789",
-                    "123 Sampaloc, Manila",
-                    "Active",
-                ),
-            )
-            user_id = cursor.lastrowid
+        user_columns = {row["name"] for row in db.execute("PRAGMA table_info(users)")}
+        if "lrn" not in user_columns:
+            db.execute("ALTER TABLE users ADD COLUMN lrn TEXT NOT NULL DEFAULT ''")
 
-            db.executemany(
-                """
-                INSERT INTO statements (user_id, date, description, amount, status)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                [
-                    (user_id, "2026-11-05", "Tuition Fee (2nd Sem - Balance)", 12500.00, "Pending"),
-                    (user_id, "2026-10-01", "Tuition Fee (2nd Sem)", 10000.00, "Paid"),
-                    (user_id, "2026-09-15", "Miscellaneous Fee", 1500.00, "Paid"),
-                    (user_id, "2026-08-10", "Laboratory Fee", 1000.00, "Paid"),
-                    (user_id, "2026-07-20", "Library Fee", 500.00, "Paid"),
-                    (user_id, "2026-07-01", "Enrollment Fee", 2000.00, "Paid"),
-                ],
-            )
-            db.executemany(
-                """
-                INSERT INTO cases (user_id, date, case_no, description, status)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                [
-                    (user_id, "2026-09-18", "CASE-2026-0142", "Violation of School Policy", "Resolved"),
-                    (user_id, "2026-08-25", "CASE-2026-0108", "Late Submission", "Resolved"),
-                    (user_id, "2026-07-10", "CASE-2026-0076", "Classroom Disruption", "Dismissed"),
-                    (user_id, "2026-06-02", "CASE-2026-0054", "Improper Uniform", "Dismissed"),
-                ],
-            )
+        db.execute("UPDATE users SET program = 'HUMMS' WHERE program = 'HUMSS'")
+        db.execute("UPDATE users SET program = 'TVL' WHERE program LIKE 'TVL %'")
 
-        if db.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
+        staff_columns = {row["name"] for row in db.execute("PRAGMA table_info(staff)")}
+        if "email" in staff_columns:
+            db.execute("DELETE FROM staff WHERE email = ?", ("admin@arandia.edu.ph",))
+
+        if "faculty_id" not in staff_columns:
+            db.executescript(
+                """
+                ALTER TABLE staff RENAME TO staff_old;
+                CREATE TABLE staff (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    full_name TEXT NOT NULL,
+                    faculty_id TEXT NOT NULL DEFAULT '',
+                    password_hash TEXT NOT NULL,
+                    position TEXT NOT NULL DEFAULT 'Faculty Staff',
+                    department TEXT NOT NULL DEFAULT '',
+                    contact_number TEXT NOT NULL DEFAULT '',
+                    address TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'Active',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                """
+            )
             db.execute(
                 """
                 INSERT INTO staff
-                    (full_name, email, password_hash, position, department, status)
-                VALUES (?, ?, ?, ?, ?, 'Active')
-                """,
-                (
-                    "Maria Santos",
-                    ADMIN_EMAIL,
-                    generate_password_hash(ADMIN_PASSWORD),
-                    "Portal Administrator",
-                    "Registrar's Office",
-                ),
+                    (full_name, faculty_id, password_hash, position, department,
+                     contact_number, address, status, created_at)
+                SELECT full_name, 'FAC-' || printf('%04d', id), password_hash,
+                       position, department, '', '', status, created_at
+                FROM staff_old
+                """
             )
+            db.execute("DROP TABLE staff_old")
+
+        db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_faculty_id ON staff (faculty_id)"
+        )
+
+        demo = db.execute(
+            "SELECT id FROM users WHERE email = ?", ("angelo@arandia.edu.ph",)
+        ).fetchone()
+        if demo:
+            db.execute("DELETE FROM statements WHERE user_id = ?", (demo["id"],))
+            db.execute("DELETE FROM cases WHERE user_id = ?", (demo["id"],))
+            db.execute("DELETE FROM users WHERE id = ?", (demo["id"],))
 
         for key, value in SCHOOL.items():
             db.execute(
                 "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
                 (key, value),
             )
+
+        db.execute(
+            "UPDATE settings SET value = ? WHERE key = 'address' AND value = ?",
+            (SCHOOL["address"], "123 Education St., Manila, Philippines"),
+        )
+        db.execute(
+            "UPDATE settings SET value = ? WHERE key = 'phone' AND value = ?",
+            (SCHOOL["phone"], "(02) 8123 4567"),
+        )
 
         db.commit()
 
@@ -244,7 +254,8 @@ def create_app():
     def inject_globals():
         return {
             "school": get_school_settings(),
-            "programs": PROGRAMS,
+            "strands": STRANDS,
+            "senior_high_years": SENIOR_HIGH_YEARS,
             "year_levels": YEAR_LEVELS,
             "current_year": datetime.now().year,
             "user": g.get("user"),
@@ -258,6 +269,10 @@ def create_app():
     @app.template_filter("status_class")
     def status_class(value):
         return str(value).lower().replace(" ", "-")
+
+    @app.template_filter("strand")
+    def strand_label(value):
+        return value or "Not applicable"
 
     def login_required(view):
         @wraps(view)
@@ -384,7 +399,8 @@ def create_app():
         if request.method == "POST":
             full_name = request.form.get("full_name", "").strip()
             email = request.form.get("email", "").strip().lower()
-            program = request.form.get("program", "").strip()
+            lrn = request.form.get("lrn", "").strip()
+            strand = request.form.get("strand", "").strip()
             year_level = request.form.get("year_level", "").strip()
             section = request.form.get("section", "").strip().upper()
             contact = request.form.get("contact_number", "").strip()
@@ -397,10 +413,12 @@ def create_app():
                 errors.append("Enter your full name.")
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
                 errors.append("Enter a valid email address.")
-            if program not in PROGRAMS:
-                errors.append("Choose a program.")
+            if not re.match(r"^\d{12}$", lrn):
+                errors.append("Enter your 12-digit LRN.")
             if year_level not in YEAR_LEVELS:
                 errors.append("Choose your year level.")
+            if year_level in SENIOR_HIGH_YEARS and strand not in STRANDS:
+                errors.append("Choose a strand.")
             if not section:
                 errors.append("Enter your section.")
             if len(password) < 8:
@@ -414,6 +432,8 @@ def create_app():
                 for message in errors:
                     flash(message, "error")
             else:
+                if year_level not in SENIOR_HIGH_YEARS:
+                    strand = ""
                 get_db().execute("BEGIN")
                 try:
                     next_id = get_db().execute(
@@ -423,16 +443,17 @@ def create_app():
                     cursor = get_db().execute(
                         """
                         INSERT INTO users
-                            (full_name, email, password_hash, student_id, program,
+                            (full_name, email, password_hash, student_id, lrn, program,
                              year_level, section, contact_number, address, status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')
                         """,
                         (
                             full_name,
                             email,
                             generate_password_hash(password),
                             student_id,
-                            program,
+                            lrn,
+                            strand,
                             year_level,
                             section,
                             contact,
@@ -593,6 +614,67 @@ def create_app():
             notifications=notifications,
         )
 
+    @app.route("/admin/register", methods=("GET", "POST"))
+    def admin_register():
+        if g.staff:
+            return redirect(url_for("admin_dashboard"))
+
+        form = request.form if request.method == "POST" else {}
+
+        if request.method == "POST":
+            values = {
+                "full_name": request.form.get("full_name", "").strip(),
+                "faculty_id": request.form.get("faculty_id", "").strip(),
+                "position": request.form.get("position", "").strip() or "Faculty Staff",
+                "department": request.form.get("department", "").strip(),
+                "contact_number": request.form.get("contact_number", "").strip(),
+                "address": request.form.get("address", "").strip(),
+            }
+            password = request.form.get("password", "")
+            confirm = request.form.get("confirm_password", "")
+            errors = []
+            if len(values["full_name"]) < 3:
+                errors.append("Enter your full name.")
+            if not re.match(r"^[A-Za-z0-9-]{3,20}$", values["faculty_id"]):
+                errors.append("Use 3 to 20 letters, numbers, or hyphens for the faculty ID.")
+            if len(values["address"]) < 5:
+                errors.append("Enter your address.")
+            if len(values["contact_number"]) < 7:
+                errors.append("Enter your phone number.")
+            if len(password) < 8:
+                errors.append("Use at least 8 characters for the password.")
+            if password != confirm:
+                errors.append("The two passwords do not match.")
+            if query_db(
+                "SELECT id FROM staff WHERE faculty_id = ? COLLATE NOCASE",
+                (values["faculty_id"],), one=True
+            ):
+                errors.append("That faculty ID is already registered.")
+
+            if errors:
+                for message in errors:
+                    flash(message, "error")
+            else:
+                db = get_db()
+                db.execute(
+                    """
+                    INSERT INTO staff
+                        (full_name, faculty_id, password_hash, position, department,
+                         contact_number, address, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Active')
+                    """,
+                    (
+                        values["full_name"], values["faculty_id"],
+                        generate_password_hash(password), values["position"],
+                        values["department"], values["contact_number"], values["address"],
+                    ),
+                )
+                db.commit()
+                flash("Your staff account is ready. Log in with your faculty ID.", "success")
+                return redirect(url_for("admin_login"))
+
+        return render_template("admin_register.html", form=form)
+
     @app.route("/admin/login", methods=("GET", "POST"))
     def admin_login():
         if g.staff:
@@ -601,14 +683,15 @@ def create_app():
         next_url = request.values.get("next", "")
 
         if request.method == "POST":
-            email = request.form.get("email", "").strip().lower()
+            faculty_id = request.form.get("faculty_id", "").strip()
             password = request.form.get("password", "")
             member = query_db(
-                "SELECT * FROM staff WHERE email = ? COLLATE NOCASE", (email,), one=True
+                "SELECT * FROM staff WHERE faculty_id = ? COLLATE NOCASE",
+                (faculty_id,), one=True
             )
 
             if member is None or not check_password_hash(member["password_hash"], password):
-                flash("The staff email or password is not correct.", "error")
+                flash("The faculty ID or password is not correct.", "error")
             elif member["status"] != "Active":
                 flash("This staff account is inactive. Contact the portal administrator.", "error")
             else:
@@ -700,10 +783,10 @@ def create_app():
         args = []
         if q:
             clauses.append(
-                "(u.full_name LIKE ? OR u.email LIKE ? OR u.student_id LIKE ? OR u.program LIKE ?)"
+                "(u.full_name LIKE ? OR u.email LIKE ? OR u.student_id LIKE ? OR u.lrn LIKE ? OR u.program LIKE ?)"
             )
             like = f"%{q}%"
-            args.extend([like, like, like, like])
+            args.extend([like, like, like, like, like])
         if selected_status in ("Active", "Inactive"):
             clauses.append("u.status = ?")
             args.append(selected_status)
@@ -728,7 +811,8 @@ def create_app():
                 "full_name": request.form.get("full_name", "").strip(),
                 "email": request.form.get("email", "").strip().lower(),
                 "student_id": request.form.get("student_id", "").strip(),
-                "program": request.form.get("program", "").strip(),
+                "lrn": request.form.get("lrn", "").strip(),
+                "strand": request.form.get("strand", "").strip(),
                 "year_level": request.form.get("year_level", "").strip(),
                 "section": request.form.get("section", "").strip().upper(),
                 "contact_number": request.form.get("contact_number", "").strip(),
@@ -741,10 +825,12 @@ def create_app():
                 errors.append("Enter the student's full name.")
             if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", values["email"]):
                 errors.append("Enter a valid email address.")
-            if values["program"] not in PROGRAMS:
-                errors.append("Choose a valid program.")
+            if not re.match(r"^\d{12}$", values["lrn"]):
+                errors.append("Enter the 12-digit LRN.")
             if values["year_level"] not in YEAR_LEVELS:
                 errors.append("Choose a valid year level.")
+            if values["year_level"] in SENIOR_HIGH_YEARS and values["strand"] not in STRANDS:
+                errors.append("Choose a valid strand for Senior High School.")
             if not values["section"]:
                 errors.append("Enter the section.")
             if values["status"] not in ("Active", "Inactive"):
@@ -762,21 +848,23 @@ def create_app():
                 for message in errors:
                     flash(message, "error")
             else:
+                if values["year_level"] not in SENIOR_HIGH_YEARS:
+                    values["strand"] = ""
                 if not values["student_id"]:
                     values["student_id"] = next_student_id()
                 db = get_db()
                 db.execute(
                     """
                     INSERT INTO users
-                        (full_name, email, password_hash, student_id, program,
+                        (full_name, email, password_hash, student_id, lrn, program,
                          year_level, section, contact_number, address, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         values["full_name"], values["email"], generate_password_hash(password),
-                        values["student_id"], values["program"], values["year_level"],
-                        values["section"], values["contact_number"], values["address"],
-                        values["status"],
+                        values["student_id"], values["lrn"], values["strand"],
+                        values["year_level"], values["section"], values["contact_number"],
+                        values["address"], values["status"],
                     ),
                 )
                 db.commit()
@@ -808,7 +896,8 @@ def create_app():
                 "full_name": request.form.get("full_name", "").strip(),
                 "email": request.form.get("email", "").strip().lower(),
                 "student_id": request.form.get("student_id", "").strip(),
-                "program": request.form.get("program", "").strip(),
+                "lrn": request.form.get("lrn", "").strip(),
+                "strand": request.form.get("strand", "").strip(),
                 "year_level": request.form.get("year_level", "").strip(),
                 "section": request.form.get("section", "").strip().upper(),
                 "contact_number": request.form.get("contact_number", "").strip(),
@@ -823,10 +912,12 @@ def create_app():
                 errors.append("Enter a valid email address.")
             if not values["student_id"]:
                 errors.append("Enter the student ID.")
-            if values["program"] not in PROGRAMS:
-                errors.append("Choose a valid program.")
+            if not re.match(r"^\d{12}$", values["lrn"]):
+                errors.append("Enter the 12-digit LRN.")
             if values["year_level"] not in YEAR_LEVELS:
                 errors.append("Choose a valid year level.")
+            if values["year_level"] in SENIOR_HIGH_YEARS and values["strand"] not in STRANDS:
+                errors.append("Choose a valid strand for Senior High School.")
             if not values["section"]:
                 errors.append("Enter the section.")
             if values["status"] not in ("Active", "Inactive"):
@@ -849,18 +940,21 @@ def create_app():
                     flash(message, "error")
                 form = request.form
             else:
+                if values["year_level"] not in SENIOR_HIGH_YEARS:
+                    values["strand"] = ""
                 db = get_db()
                 db.execute(
                     """
                     UPDATE users
-                    SET full_name = ?, email = ?, student_id = ?, program = ?,
+                    SET full_name = ?, email = ?, student_id = ?, lrn = ?, program = ?,
                         year_level = ?, section = ?, contact_number = ?, address = ?, status = ?
                     WHERE id = ?
                     """,
                     (
                         values["full_name"], values["email"], values["student_id"],
-                        values["program"], values["year_level"], values["section"],
-                        values["contact_number"], values["address"], values["status"], user_id,
+                        values["lrn"], values["strand"], values["year_level"],
+                        values["section"], values["contact_number"], values["address"],
+                        values["status"], user_id,
                     ),
                 )
                 if password:
@@ -1229,24 +1323,26 @@ def create_app():
         if request.method == "POST":
             values = {
                 "full_name": request.form.get("full_name", "").strip(),
-                "email": request.form.get("email", "").strip().lower(),
+                "faculty_id": request.form.get("faculty_id", "").strip(),
                 "position": request.form.get("position", "").strip(),
                 "department": request.form.get("department", "").strip(),
+                "contact_number": request.form.get("contact_number", "").strip(),
+                "address": request.form.get("address", "").strip(),
             }
             password = request.form.get("password", "")
             errors = []
             if len(values["full_name"]) < 3:
                 errors.append("Enter the staff member's full name.")
-            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", values["email"]):
-                errors.append("Enter a valid staff email address.")
+            if not re.match(r"^[A-Za-z0-9-]{3,20}$", values["faculty_id"]):
+                errors.append("Use 3 to 20 letters, numbers, or hyphens for the faculty ID.")
             if not values["position"]:
                 errors.append("Enter the staff position.")
             if not values["department"]:
                 errors.append("Enter the department.")
             if len(password) < 8:
                 errors.append("Use at least 8 characters for the password.")
-            if query_db("SELECT id FROM staff WHERE email = ? COLLATE NOCASE", (values["email"],), one=True):
-                errors.append("That staff email is already registered.")
+            if query_db("SELECT id FROM staff WHERE faculty_id = ? COLLATE NOCASE", (values["faculty_id"],), one=True):
+                errors.append("That faculty ID is already registered.")
             if errors:
                 for message in errors:
                     flash(message, "error")
@@ -1255,12 +1351,14 @@ def create_app():
                 db.execute(
                     """
                     INSERT INTO staff
-                        (full_name, email, password_hash, position, department, status)
-                    VALUES (?, ?, ?, ?, ?, 'Active')
+                        (full_name, faculty_id, password_hash, position, department,
+                         contact_number, address, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Active')
                     """,
                     (
-                        values["full_name"], values["email"], generate_password_hash(password),
+                        values["full_name"], values["faculty_id"], generate_password_hash(password),
                         values["position"], values["department"],
+                        values["contact_number"], values["address"],
                     ),
                 )
                 db.commit()
@@ -1282,17 +1380,19 @@ def create_app():
         if request.method == "POST":
             values = {
                 "full_name": request.form.get("full_name", "").strip(),
-                "email": request.form.get("email", "").strip().lower(),
+                "faculty_id": request.form.get("faculty_id", "").strip(),
                 "position": request.form.get("position", "").strip(),
                 "department": request.form.get("department", "").strip(),
+                "contact_number": request.form.get("contact_number", "").strip(),
+                "address": request.form.get("address", "").strip(),
                 "status": request.form.get("status", "Active").strip(),
             }
             password = request.form.get("password", "")
             errors = []
             if len(values["full_name"]) < 3:
                 errors.append("Enter the staff member's full name.")
-            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", values["email"]):
-                errors.append("Enter a valid staff email address.")
+            if not re.match(r"^[A-Za-z0-9-]{3,20}$", values["faculty_id"]):
+                errors.append("Use 3 to 20 letters, numbers, or hyphens for the faculty ID.")
             if not values["position"]:
                 errors.append("Enter the staff position.")
             if not values["department"]:
@@ -1304,10 +1404,10 @@ def create_app():
             if password and len(password) < 8:
                 errors.append("Use at least 8 characters for the new password.")
             if query_db(
-                "SELECT id FROM staff WHERE email = ? COLLATE NOCASE AND id <> ?",
-                (values["email"], staff_id), one=True
+                "SELECT id FROM staff WHERE faculty_id = ? COLLATE NOCASE AND id <> ?",
+                (values["faculty_id"], staff_id), one=True
             ):
-                errors.append("That staff email belongs to another account.")
+                errors.append("That faculty ID belongs to another account.")
             if errors:
                 for message in errors:
                     flash(message, "error")
@@ -1315,13 +1415,15 @@ def create_app():
                 db = get_db()
                 db.execute(
                     """
-                    UPDATE staff
-                    SET full_name = ?, email = ?, position = ?, department = ?, status = ?
-                    WHERE id = ?
-                    """,
+                                            UPDATE staff
+                        SET full_name = ?, faculty_id = ?, position = ?, department = ?,
+                            contact_number = ?, address = ?, status = ?
+                        WHERE id = ?
+                        """,
                     (
-                        values["full_name"], values["email"], values["position"],
-                        values["department"], values["status"], staff_id,
+                        values["full_name"], values["faculty_id"], values["position"],
+                        values["department"], values["contact_number"],
+                        values["address"], values["status"], staff_id,
                     ),
                 )
                 if password:

@@ -16,7 +16,7 @@
   <section class="panel admin-form-panel">
     <header class="panel-head">
       <h2>{{ icon('shield', 21, 'panel-icon') }} Staff Information</h2>
-      <span class="panel-note">{{ member.email }}</span>
+      <span class="panel-note">ID No. {{ member.faculty_id }}</span>
     </header>
     <form method="post" class="admin-form">
       <div class="form-grid">
@@ -25,8 +25,19 @@
           <input id="full_name" type="text" name="full_name" value="{{ form.get('full_name', '') }}" required>
         </div>
         <div class="field">
-          <label for="email">Staff Email</label>
-          <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" required>
+          <label for="faculty_id">Teacher / Faculty ID</label>
+          <input id="faculty_id" type="text" name="faculty_id" value="{{ form.get('faculty_id', '') }}" required>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="contact_number">Phone Number</label>
+          <input id="contact_number" type="tel" name="contact_number" value="{{ form.get('contact_number', '') }}" required>
+        </div>
+        <div class="field">
+          <label for="address">Address</label>
+          <input id="address" type="text" name="address" value="{{ form.get('address', '') }}" required>
         </div>
       </div>
 
@@ -73,7 +84,8 @@
     <div class="admin-side-status">{{ status_badge(member.status) }}</div>
     <dl class="admin-side-facts">
       <div><dt>Department</dt><dd>{{ member.department }}</dd></div>
-      <div><dt>Email</dt><dd>{{ member.email }}</dd></div>
+      <div><dt>Faculty ID</dt><dd>{{ member.faculty_id }}</dd></div>
+      <div><dt>Phone</dt><dd>{{ member.contact_number }}</dd></div>
       <div><dt>Access</dt><dd>Admin Station</dd></div>
     </dl>
     <div class="admin-side-note">{{ icon('info', 16) }} Inactive staff cannot log in or keep an active session.</div>

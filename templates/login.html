@@ -26,12 +26,6 @@
   <button class="btn btn-primary btn-block" type="submit">Log In {{ icon('arrow-right', 18) }}</button>
 </form>
 
-<div class="demo-box">
-  <span>{{ icon('info', 17) }} Demo account</span>
-  <p><strong>Email:</strong> angelo@arandia.edu.ph</p>
-  <p><strong>Password:</strong> demo1234</p>
-</div>
-
 <p class="auth-switch">New student? <a href="{{ url_for('register') }}">Create an account {{ icon('arrow-right', 15) }}</a></p>
 <p class="staff-switch">Faculty or staff? <a href="{{ url_for('admin_login') }}">Open the admin station {{ icon('arrow-right', 15) }}</a></p>
 {% endblock %}

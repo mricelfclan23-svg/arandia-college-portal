@@ -9,7 +9,7 @@
     <p>Welcome,</p>
     <h1>{{ user.full_name }}</h1>
     <div class="welcome-meta">
-      <span>{{ user.program }}</span>
+      <span>{{ user.program|strand }}</span>
       <span class="meta-dot"></span>
       <span>{{ user.year_level }}</span>
       <span class="meta-divider"></span>
@@ -43,8 +43,8 @@
   <a class="stat-card" href="{{ url_for('school_info') }}">
     <span class="stat-icon stat-gold">{{ icon('school', 28) }}</span>
     <div class="stat-body">
-      <span class="stat-label">Program</span>
-      <strong class="stat-value stat-value-sm">{{ user.program }}</strong>
+      <span class="stat-label">Strand</span>
+      <strong class="stat-value stat-value-sm">{{ user.program|strand }}</strong>
       <span class="stat-link">View School Info {{ icon('arrow-right', 16) }}</span>
     </div>
     <span class="stat-chevron">{{ icon('chevron-right', 17) }}</span>
@@ -130,7 +130,7 @@
         <div><dt>Address</dt><dd>{{ school.address }}</dd></div>
         <div><dt>Academic Year</dt><dd>{{ school.academic_year }}</dd></div>
         <div><dt>Current Semester</dt><dd>{{ school.semester }}</dd></div>
-        <div><dt>Program</dt><dd>{{ user.program }}</dd></div>
+        <div><dt>Strand</dt><dd>{{ user.program|strand }}</dd></div>
         <div><dt>Year Level</dt><dd>{{ user.year_level }}</dd></div>
         <div><dt>Section</dt><dd>{{ user.section }}</dd></div>
       </dl>
@@ -152,7 +152,8 @@
       <dl class="info-list compact-info-list">
         <div><dt>Full Name</dt><dd>{{ user.full_name }}</dd></div>
         <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
-        <div><dt>Program</dt><dd>{{ user.program }}</dd></div>
+        <div><dt>LRN</dt><dd>{{ user.lrn or 'Not set' }}</dd></div>
+        <div><dt>Strand</dt><dd>{{ user.program|strand }}</dd></div>
         <div><dt>Year Level</dt><dd>{{ user.year_level }}</dd></div>
         <div><dt>Section</dt><dd>{{ user.section }}</dd></div>
         <div><dt>Contact Number</dt><dd>{{ user.contact_number or 'Not set' }}</dd></div>

@@ -26,7 +26,7 @@
             <td>
               <div class="student-cell student-cell-text">
                 {{ avatar(member, 'sm') }}
-                <span><strong>{{ member.full_name }}</strong><small>{{ member.email }}</small></span>
+                <span><strong>{{ member.full_name }}</strong><small>ID No. {{ member.faculty_id }}</small></span>
               </div>
             </td>
             <td>{{ member.position }}</td>
@@ -54,8 +54,16 @@
         <input id="full_name" type="text" name="full_name" value="{{ form.get('full_name', '') }}" autocomplete="name" required>
       </div>
       <div class="field">
-        <label for="email">Staff Email</label>
-        <input id="email" type="email" name="email" value="{{ form.get('email', '') }}" autocomplete="email" required>
+        <label for="faculty_id">Teacher / Faculty ID</label>
+        <input id="faculty_id" type="text" name="faculty_id" value="{{ form.get('faculty_id', '') }}" autocomplete="username" placeholder="FAC-0001" required>
+      </div>
+      <div class="field">
+        <label for="contact_number">Phone Number</label>
+        <input id="contact_number" type="tel" name="contact_number" value="{{ form.get('contact_number', '') }}" autocomplete="tel" placeholder="0912 345 6789" required>
+      </div>
+      <div class="field">
+        <label for="address">Address</label>
+        <input id="address" type="text" name="address" value="{{ form.get('address', '') }}" autocomplete="street-address" placeholder="Barangay, City" required>
       </div>
       <div class="field">
         <label for="position">Position</label>

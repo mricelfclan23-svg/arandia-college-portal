@@ -37,25 +37,25 @@
   <div class="fact-grid">
     <div class="fact"><span class="fact-icon">{{ icon('calendar', 21) }}</span><span>Academic Year</span><strong>{{ school.academic_year }}</strong></div>
     <div class="fact"><span class="fact-icon">{{ icon('clock', 21) }}</span><span>Current Semester</span><strong>{{ school.semester }}</strong></div>
-    <div class="fact"><span class="fact-icon">{{ icon('book', 21) }}</span><span>Your Program</span><strong>{{ user.program }}</strong></div>
+    <div class="fact"><span class="fact-icon">{{ icon('book', 21) }}</span><span>Your Strand</span><strong>{{ user.program|strand }}</strong></div>
     <div class="fact"><span class="fact-icon">{{ icon('cap', 21) }}</span><span>Year &amp; Section</span><strong>{{ user.year_level }} &middot; {{ user.section }}</strong></div>
   </div>
 </section>
 
 <section class="panel">
   <header class="panel-head">
-    <h2>{{ icon('cap', 21, 'panel-icon') }} Academic Programs</h2>
-    <span class="panel-note">5 degree programs</span>
+    <h2>{{ icon('cap', 21, 'panel-icon') }} Academic Strands</h2>
+    <span class="panel-note">{{ strands|length }} strands</span>
   </header>
   <div class="program-list">
-    {% for program in programs %}
-    <div class="program-row {{ 'is-current' if program == user.program }}">
+    {% for strand in strands %}
+    <div class="program-row {{ 'is-current' if strand == user.program }}">
       <span class="program-row-icon">{{ icon('book', 20) }}</span>
       <span>
-        <strong>{{ program }}</strong>
-        <small>{{ 'Your current program' if program == user.program else 'Four-year degree program' }}</small>
+        <strong>{{ strand }}</strong>
+        <small>{{ 'Your current strand' if strand == user.program else 'Offered in Senior High School' }}</small>
       </span>
-      {% if program == user.program %}<span class="badge badge-enrolled">Enrolled</span>{% endif %}
+      {% if strand == user.program %}<span class="badge badge-enrolled">Enrolled</span>{% endif %}
     </div>
     {% endfor %}
   </div>
@@ -78,7 +78,7 @@
     <span class="mini-panel-icon">{{ icon('shield', 22) }}</span>
     <h3>Student Affairs</h3>
     <p>For case reviews, guidance, and student support.</p>
-    <a href="tel:+63281234567">{{ school.phone }} {{ icon('external', 15) }}</a>
+    <a href="tel:+63288224710">{{ school.phone }} {{ icon('external', 15) }}</a>
   </article>
 </section>
 {% endblock %}

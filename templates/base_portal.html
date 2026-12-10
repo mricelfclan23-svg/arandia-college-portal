@@ -106,7 +106,7 @@
             {{ avatar(user) }}
             <span class="profile-copy">
               <strong>{{ user.full_name }}</strong>
-              <small>{{ user.program }} &middot; {{ user.year_level }}</small>
+              <small>{{ user.program|strand }} &middot; {{ user.year_level }}</small>
             </span>
             {{ icon('chevron-down', 16, 'profile-chevron') }}
           </button>

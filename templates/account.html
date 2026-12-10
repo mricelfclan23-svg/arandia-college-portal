@@ -19,11 +19,11 @@
     <p>ID No. {{ user.student_id }}</p>
     <span class="status-pill status-pill-green">{{ user.status }} Student</span>
     <dl class="profile-facts">
-      <div><dt>{{ icon('cap', 16) }} Program</dt><dd>{{ user.program }}</dd></div>
+      <div><dt>{{ icon('cap', 16) }} Strand</dt><dd>{{ user.program|strand }}</dd></div>
       <div><dt>{{ icon('book', 16) }} Year &amp; Section</dt><dd>{{ user.year_level }} &middot; {{ user.section }}</dd></div>
       <div><dt>{{ icon('mail', 16) }} Email</dt><dd>{{ user.email }}</dd></div>
     </dl>
-    <p class="profile-note">{{ icon('info', 15) }} School records cannot be edited here. Contact the registrar to correct your name, program, or section.</p>
+    <p class="profile-note">{{ icon('info', 15) }} School records cannot be edited here. Contact the registrar to correct your name, strand, or section.</p>
   </aside>
 
   <div class="account-main">
@@ -54,8 +54,9 @@
       <dl class="info-list record-list">
         <div><dt>Full Name</dt><dd>{{ user.full_name }}</dd></div>
         <div><dt>Student ID</dt><dd>{{ user.student_id }}</dd></div>
+        <div><dt>LRN</dt><dd>{{ user.lrn or 'Not set' }}</dd></div>
         <div><dt>Email Address</dt><dd>{{ user.email }}</dd></div>
-        <div><dt>Program</dt><dd>{{ user.program }}</dd></div>
+        <div><dt>Strand</dt><dd>{{ user.program|strand }}</dd></div>
         <div><dt>Year Level</dt><dd>{{ user.year_level }}</dd></div>
         <div><dt>Section</dt><dd>{{ user.section }}</dd></div>
         <div><dt>Account Status</dt><dd><span class="badge badge-active">{{ user.status }}</span></dd></div>

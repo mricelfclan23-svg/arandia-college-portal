@@ -18,22 +18,28 @@
     <input id="email" type="email" name="email" autocomplete="email" placeholder="you@arandia.edu.ph" value="{{ form.get('email', '') }}" required>
   </div>
 
+  <div class="field">
+    <label for="lrn">LRN</label>
+    <input id="lrn" type="text" name="lrn" inputmode="numeric" placeholder="12-digit LRN" pattern="\d{12}" maxlength="12" value="{{ form.get('lrn', '') }}" required>
+    <small class="field-hint">Your Learner Reference Number, from Grade 1 to Senior High School.</small>
+  </div>
+
   <div class="form-grid">
-    <div class="field">
-      <label for="program">Program</label>
-      <select id="program" name="program" required>
-        <option value="">Choose a program</option>
-        {% for program in programs %}
-        <option value="{{ program }}" {{ 'selected' if form.get('program') == program }}>{{ program }}</option>
-        {% endfor %}
-      </select>
-    </div>
     <div class="field">
       <label for="year_level">Year Level</label>
       <select id="year_level" name="year_level" required>
-        <option value="">Choose year</option>
+        <option value="">Choose a grade</option>
         {% for year in year_levels %}
         <option value="{{ year }}" {{ 'selected' if form.get('year_level') == year }}>{{ year }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field" id="strand-field">
+      <label for="strand">Strand <span>(Senior High School only)</span></label>
+      <select id="strand" name="strand">
+        <option value="">Choose a strand</option>
+        {% for strand in strands %}
+        <option value="{{ strand }}" {{ 'selected' if form.get('strand') == strand }}>{{ strand }}</option>
         {% endfor %}
       </select>
     </div>
@@ -42,7 +48,7 @@
   <div class="form-grid">
     <div class="field">
       <label for="section">Section</label>
-      <input id="section" type="text" name="section" placeholder="IT-2A" value="{{ form.get('section', '') }}" required>
+      <input id="section" type="text" name="section" placeholder="STEM-11A" value="{{ form.get('section', '') }}" required>
     </div>
     <div class="field">
       <label for="contact_number">Contact Number <span>(optional)</span></label>
@@ -70,4 +76,25 @@
 </form>
 
 <p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Log in {{ icon('arrow-right', 15) }}</a></p>
+
+<script>
+  (function () {
+    var yearSelect = document.getElementById('year_level');
+    var strandField = document.getElementById('strand-field');
+    var strandSelect = document.getElementById('strand');
+    var seniorYears = ['Grade 11', 'Grade 12'];
+
+    function syncStrand() {
+      var isSenior = seniorYears.indexOf(yearSelect.value) !== -1;
+      strandField.style.display = isSenior ? '' : 'none';
+      strandSelect.required = isSenior;
+      if (!isSenior) {
+        strandSelect.value = '';
+      }
+    }
+
+    yearSelect.addEventListener('change', syncStrand);
+    syncStrand();
+  })();
+</script>
 {% endblock %}
