@@ -55,10 +55,12 @@
       <div class="form-grid">
         <div class="field">
           <label for="role">Rank</label>
-          {% if staff.role == 'Super Admin' %}
+          {% if member.role == 'Super Admin' %}
+          <input id="role" type="text" value="Principal (Super Admin)" disabled>
+          <input type="hidden" name="role" value="Super Admin">
+          {% elif staff.role == 'Super Admin' %}
           <select id="role" name="role">
             <option value="Faculty" {{ 'selected' if form.get('role', member.role) == 'Faculty' }}>Faculty Staff</option>
-            <option value="Super Admin" {{ 'selected' if form.get('role', member.role) == 'Super Admin' }}>Principal (Super Admin)</option>
           </select>
           {% else %}
           <input id="role" type="text" value="{{ member.role }}" disabled>

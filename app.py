@@ -385,8 +385,8 @@ def create_app():
             if g.staff is None:
                 flash("Please log in to open the admin station.", "info")
                 return redirect(url_for("admin_login", next=request.path))
-            if g.staff.get("role") not in ("Principal", "Super Admin"):
-                flash("Only the principal can approve staff accounts.", "error")
+            if g.staff.get("role") != "Super Admin":
+                flash("Only the super admin can do this.", "error")
                 return redirect(url_for("admin_dashboard"))
             return view(*args, **kwargs)
 
@@ -770,22 +770,14 @@ def create_app():
             )
             if not allowed:
                 errors.append("That faculty ID is not approved by the super admin.")
-            if values["role"] not in ("Super Admin", "Faculty"):
-                errors.append("Choose a valid role.")
-            if values["role"] == "Super Admin" and query_db(
-                "SELECT id FROM staff WHERE role = 'Super Admin'", one=True
-            ):
-                errors.append("A super admin already exists.")
+            values["role"] = "Faculty"
 
             if errors:
                 for message in errors:
                     flash(message, "error")
             else:
-                is_first = query_db("SELECT COUNT(*) FROM staff", one=True)[0] == 0
-                status = "Active" if is_first else "Pending"
-                role = "Super Admin" if is_first else values["role"]
-                if role == "Super Admin" and query_db("SELECT id FROM staff WHERE role = 'Super Admin'", one=True):
-                    role = "Faculty"
+                status = "Pending"
+                role = "Faculty"
                 db = get_db()
                 db.execute(
                     """
@@ -1567,7 +1559,7 @@ def create_app():
                 errors.append("Enter the department.")
             if values["status"] not in ("Active", "Pending", "Inactive"):
                 errors.append("Choose a valid account status.")
-            if role not in ("Super Admin", "Principal", "Faculty"):
+            if role not in ("Super Admin", "Faculty"):
                 errors.append("Choose a valid rank.")
             if role == "Super Admin" and staff_id != g.staff["id"]:
                 existing = query_db(
