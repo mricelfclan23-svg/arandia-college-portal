@@ -1,0 +1,21 @@
+{% extends "admin_base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+<h1>Attendance</h1>
+<form method="post">
+  <select name="user_id" required>
+    {% for u in users %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}
+  </select>
+  <input type="date" name="date" required>
+  <select name="status">
+    <option>Present</option><option>Absent</option><option>Late</option>
+  </select>
+  <button type="submit">Add attendance</button>
+</form>
+<table>
+  <tr><th>Student</th><th>Date</th><th>Status</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.full_name }}</td><td>{{ r.date }}</td><td>{{ r.status }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

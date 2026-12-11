@@ -1,10 +1,17 @@
 import os
 import re
+import csv
+import io
 import sqlite3
-from datetime import datetime
+import smtplib
+import shutil
+from datetime import datetime, date
+from email.message import EmailMessage
 from functools import wraps
 from pathlib import Path
 from uuid import uuid4
+
+from fpdf import FPDF
 
 from flask import (
     Flask,
@@ -211,6 +218,36 @@ def create_app():
 
         db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_faculty_id ON staff (faculty_id)"
+        )
+
+        db.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS grades (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                subject TEXT NOT NULL,
+                grade REAL NOT NULL,
+                term TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            );
+            CREATE TABLE IF NOT EXISTS attendance (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                date TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'Present',
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            );
+            CREATE TABLE IF NOT EXISTS tuition (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                description TEXT NOT NULL,
+                amount REAL NOT NULL,
+                status TEXT NOT NULL DEFAULT 'Unpaid',
+                date TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            );
+            """
         )
 
         demo = db.execute(
@@ -1580,6 +1617,217 @@ def create_app():
         db.commit()
         flash(f"{row['full_name']} was not approved.", "info")
         return redirect(request.referrer or url_for("admin_approvals"))
+
+    # ---- helper functions ----
+    def send_email_alert(to_addr, subject, body):
+        host = os.environ.get("SMTP_HOST")
+        if not host:
+            return False
+        port = int(os.environ.get("SMTP_PORT", "587"))
+        user = os.environ.get("SMTP_USER")
+        pwd = os.environ.get("SMTP_PASS")
+        sender = os.environ.get("SMTP_FROM", user or "noreply@arandia.edu.ph")
+        try:
+            msg = EmailMessage()
+            msg["From"] = sender
+            msg["To"] = to_addr
+            msg["Subject"] = subject
+            msg.set_content(body)
+            with smtplib.SMTP(host, port) as s:
+                s.starttls()
+                if user and pwd:
+                    s.login(user, pwd)
+                s.send_message(msg)
+            return True
+        except Exception:
+            return False
+
+    def avg_grade(user_id):
+        row = query_db(
+            "SELECT AVG(grade) AS a FROM grades WHERE user_id = ?", (user_id,), one=True
+        )
+        return round(row["a"], 2) if row and row["a"] is not None else None
+
+    # ---- CSV export ----
+    @app.route("/admin/export/students.csv")
+    def export_students_csv():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        rows = query_db("SELECT full_name, email, student_id, lrn, year_level, section, program, status FROM users")
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(["full_name", "email", "student_id", "lrn", "year_level", "section", "program", "status"])
+        for r in rows:
+            w.writerow([r["full_name"], r["email"], r["student_id"], r["lrn"], r["year_level"], r["section"], r["program"], r["status"]])
+        from flask import Response
+
+        return Response(
+            out.getvalue(),
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment; filename=students.csv"},
+        )
+
+    @app.route("/admin/export/staff.csv")
+    def export_staff_csv():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        rows = query_db("SELECT full_name, faculty_id, position, department, role, status FROM staff")
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(["full_name", "faculty_id", "position", "department", "role", "status"])
+        for r in rows:
+            w.writerow([r["full_name"], r["faculty_id"], r["position"], r["department"], r["role"], r["status"]])
+        from flask import Response
+
+        return Response(
+            out.getvalue(),
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment; filename=staff.csv"},
+        )
+
+    # ---- DB backup ----
+    @app.route("/admin/backup")
+    def admin_backup():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        db_path = Path(app.config["DATABASE"])
+        from flask import send_file
+
+        return send_file(db_path, as_attachment=True, download_name="portal_backup.db")
+
+    # ---- PDF reports ----
+    @app.route("/admin/reports/attendance.pdf")
+    def report_attendance_pdf():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        rows = query_db(
+            """SELECT u.full_name, a.date, a.status FROM attendance a
+               JOIN users u ON u.id = a.user_id ORDER BY a.date DESC"""
+        )
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=12)
+        pdf.cell(0, 10, "Attendance Report", ln=True)
+        for r in rows:
+            pdf.cell(0, 8, f"{r['full_name']} - {r['date']} - {r['status']}", ln=True)
+        out = BASE_DIR / "data" / "attendance_report.pdf"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        pdf.output(str(out))
+        from flask import send_file
+
+        return send_file(out, as_attachment=True, download_name="attendance_report.pdf")
+
+    @app.route("/admin/reports/grades.pdf")
+    def report_grades_pdf():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        rows = query_db(
+            """SELECT u.full_name, g.subject, g.grade, g.term FROM grades g
+               JOIN users u ON u.id = g.user_id ORDER BY u.full_name"""
+        )
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=12)
+        pdf.cell(0, 10, "Grades Report", ln=True)
+        for r in rows:
+            pdf.cell(0, 8, f"{r['full_name']} - {r['subject']} - {r['grade']} - {r['term']}", ln=True)
+        out = BASE_DIR / "data" / "grades_report.pdf"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        pdf.output(str(out))
+        from flask import send_file
+
+        return send_file(out, as_attachment=True, download_name="grades_report.pdf")
+
+    @app.route("/admin/reports/fees.pdf")
+    def report_fees_pdf():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        rows = query_db(
+            """SELECT u.full_name, t.description, t.amount, t.status, t.date FROM tuition t
+               JOIN users u ON u.id = t.user_id ORDER BY u.full_name"""
+        )
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=12)
+        pdf.cell(0, 10, "Fee Summary Report", ln=True)
+        for r in rows:
+            pdf.cell(0, 8, f"{r['full_name']} - {r['description']} - {r['amount']} - {r['status']} - {r['date']}", ln=True)
+        out = BASE_DIR / "data" / "fees_report.pdf"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        pdf.output(str(out))
+        from flask import send_file
+
+        return send_file(out, as_attachment=True, download_name="fees_report.pdf")
+
+    # ---- grades & attendance admin (simple) ----
+    @app.route("/admin/grades", methods=["GET", "POST"])
+    def admin_grades():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        if request.method == "POST":
+            user_id = request.form.get("user_id")
+            subject = request.form.get("subject")
+            grade = request.form.get("grade")
+            term = request.form.get("term")
+            get_db().execute(
+                "INSERT INTO grades (user_id, subject, grade, term) VALUES (?,?,?,?)",
+                (user_id, subject, float(grade), term or ""),
+            )
+            get_db().commit()
+            flash("Grade added.", "success")
+            return redirect(url_for("admin_grades"))
+        users = query_db("SELECT id, full_name FROM users ORDER BY full_name")
+        grades = query_db(
+            """SELECT g.id, u.full_name, g.subject, g.grade, g.term FROM grades g
+               JOIN users u ON u.id = g.user_id ORDER BY g.id DESC"""
+        )
+        return render_template("admin/grades.html", users=users, grades=grades)
+
+    @app.route("/admin/attendance", methods=["GET", "POST"])
+    def admin_attendance():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        if request.method == "POST":
+            user_id = request.form.get("user_id")
+            d = request.form.get("date")
+            status = request.form.get("status")
+            get_db().execute(
+                "INSERT INTO attendance (user_id, date, status) VALUES (?,?,?)",
+                (user_id, d, status),
+            )
+            get_db().commit()
+            flash("Attendance added.", "success")
+            return redirect(url_for("admin_attendance"))
+        users = query_db("SELECT id, full_name FROM users ORDER BY full_name")
+        rows = query_db(
+            """SELECT a.id, u.full_name, a.date, a.status FROM attendance a
+               JOIN users u ON u.id = a.user_id ORDER BY a.id DESC"""
+        )
+        return render_template("admin/attendance.html", users=users, rows=rows)
+
+    # ---- tuition admin ----
+    @app.route("/admin/tuition", methods=["GET", "POST"])
+    def admin_tuition():
+        if session.get("staff_id") is None:
+            return redirect(url_for("admin_login"))
+        if request.method == "POST":
+            user_id = request.form.get("user_id")
+            description = request.form.get("description")
+            amount = request.form.get("amount")
+            status = request.form.get("status")
+            get_db().execute(
+                "INSERT INTO tuition (user_id, description, amount, status, date) VALUES (?,?,?,?,?)",
+                (user_id, description, float(amount), status, date.today().isoformat()),
+            )
+            get_db().commit()
+            flash("Tuition added.", "success")
+            return redirect(url_for("admin_tuition"))
+        users = query_db("SELECT id, full_name FROM users ORDER BY full_name")
+        rows = query_db(
+            """SELECT t.id, u.full_name, t.description, t.amount, t.status, t.date FROM tuition t
+               JOIN users u ON u.id = t.user_id ORDER BY t.id DESC"""
+        )
+        return render_template("admin/tuition.html", users=users, rows=rows)
 
     @app.errorhandler(404)
     def not_found(_error):

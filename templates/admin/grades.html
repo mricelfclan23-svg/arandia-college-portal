@@ -1,0 +1,21 @@
+{% extends "admin_base.html" %}
+{% block title %}Grades{% endblock %}
+{% block content %}
+<h1>Grades</h1>
+<form method="post">
+  <select name="user_id" required>
+    {% for u in users %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}
+  </select>
+  <input type="text" name="subject" placeholder="Subject" required>
+  <input type="number" step="0.01" name="grade" placeholder="Grade" required>
+  <input type="text" name="term" placeholder="Term">
+  <button type="submit">Add grade</button>
+</form>
+<table>
+  <tr><th>Student</th><th>Subject</th><th>Grade</th><th>Term</th></tr>
+  {% for g in grades %}
+  <tr><td>{{ g.full_name }}</td><td>{{ g.subject }}</td><td>{{ g.grade }}</td><td>{{ g.term }}</td></tr>
+  {% endfor %}
+</table>
+<p><a href="{{ url_for('admin_export_grades') if false else '#' }}">Export</a></p>
+{% endblock %}
