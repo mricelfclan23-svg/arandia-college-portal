@@ -62,8 +62,11 @@
               <input id="contact_number" type="tel" name="contact_number" autocomplete="tel" placeholder="0912 345 6789" value="{{ form.get('contact_number', '') }}" required>
             </div>
             <div class="field">
-              <label for="position">Position</label>
-              <input id="position" type="text" name="position" placeholder="Teacher" value="{{ form.get('position', '') }}">
+              <label for="role">Role</label>
+              <select id="role" name="role">
+                <option value="Faculty" {{ 'selected' if form.get('role', 'Faculty') == 'Faculty' }}>Faculty Staff</option>
+                <option value="Super Admin" {{ 'selected' if form.get('role', '') == 'Super Admin' }}>Principal (Super Admin)</option>
+              </select>
             </div>
           </div>
 

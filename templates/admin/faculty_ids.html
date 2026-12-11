@@ -1,0 +1,23 @@
+{% extends "admin_base.html" %}
+{% block title %}Faculty IDs{% endblock %}
+{% block content %}
+<h1>Allowed Faculty IDs</h1>
+<p>Only these IDs can register as staff.</p>
+<form method="post" class="stack-form">
+  <input type="text" name="faculty_id" placeholder="FAC-0001" required>
+  <button type="submit">Add</button>
+</form>
+<table>
+  <tr><th>Faculty ID</th><th>Action</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.faculty_id }}</td>
+    <td>
+      <form method="post" action="{{ url_for('admin_faculty_ids_delete', fid=r.id) }}" style="display:inline">
+        <button type="submit">Remove</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

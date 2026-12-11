@@ -209,12 +209,15 @@ def create_app():
         if "photo" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
             db.execute("ALTER TABLE users ADD COLUMN photo TEXT NOT NULL DEFAULT ''")
 
-        if db.execute("SELECT COUNT(*) FROM staff WHERE role = 'Principal'").fetchone()[0] == 0:
-            first = db.execute(
-                "SELECT id FROM staff WHERE status = 'Active' ORDER BY id LIMIT 1"
-            ).fetchone()
-            if first:
-                db.execute("UPDATE staff SET role = 'Principal' WHERE id = ?", (first["id"],))
+        db.execute("UPDATE staff SET role = 'Super Admin' WHERE role = 'Principal'")
+        if db.execute("SELECT COUNT(*) FROM staff WHERE role = 'Super Admin'").fetchone()[0] == 0:
+            db.execute(
+                """INSERT INTO staff (full_name, faculty_id, password_hash, position, department,
+                   contact_number, address, photo, role, status)
+                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                ("Principal", "SUPER-ADMIN", generate_password_hash("SuperAdmin123"),
+                 "Principal", "Administration", "", "", "", "Super Admin", "Active"),
+            )
 
         db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_staff_faculty_id ON staff (faculty_id)"
@@ -246,6 +249,11 @@ def create_app():
                 status TEXT NOT NULL DEFAULT 'Unpaid',
                 date TEXT NOT NULL,
                 FOREIGN KEY (user_id) REFERENCES users (id)
+            );
+            CREATE TABLE IF NOT EXISTS allowed_faculty_ids (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                faculty_id TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
             """
         )
@@ -377,7 +385,7 @@ def create_app():
             if g.staff is None:
                 flash("Please log in to open the admin station.", "info")
                 return redirect(url_for("admin_login", next=request.path))
-            if g.staff.get("role") != "Principal":
+            if g.staff.get("role") not in ("Principal", "Super Admin"):
                 flash("Only the principal can approve staff accounts.", "error")
                 return redirect(url_for("admin_dashboard"))
             return view(*args, **kwargs)
@@ -726,7 +734,7 @@ def create_app():
             values = {
                 "full_name": request.form.get("full_name", "").strip(),
                 "faculty_id": request.form.get("faculty_id", "").strip(),
-                "position": request.form.get("position", "").strip() or "Faculty Staff",
+                "role": request.form.get("role", "Faculty").strip(),
                 "department": request.form.get("department", "").strip(),
                 "contact_number": request.form.get("contact_number", "").strip(),
                 "address": request.form.get("address", "").strip(),
@@ -756,6 +764,18 @@ def create_app():
                 (values["faculty_id"],), one=True
             ):
                 errors.append("That faculty ID is already registered.")
+            allowed = query_db(
+                "SELECT id FROM allowed_faculty_ids WHERE faculty_id = ? COLLATE NOCASE",
+                (values["faculty_id"],), one=True
+            )
+            if not allowed:
+                errors.append("That faculty ID is not approved by the super admin.")
+            if values["role"] not in ("Super Admin", "Faculty"):
+                errors.append("Choose a valid role.")
+            if values["role"] == "Super Admin" and query_db(
+                "SELECT id FROM staff WHERE role = 'Super Admin'", one=True
+            ):
+                errors.append("A super admin already exists.")
 
             if errors:
                 for message in errors:
@@ -763,7 +783,9 @@ def create_app():
             else:
                 is_first = query_db("SELECT COUNT(*) FROM staff", one=True)[0] == 0
                 status = "Active" if is_first else "Pending"
-                role = "Principal" if is_first else "Faculty"
+                role = "Super Admin" if is_first else values["role"]
+                if role == "Super Admin" and query_db("SELECT id FROM staff WHERE role = 'Super Admin'", one=True):
+                    role = "Faculty"
                 db = get_db()
                 db.execute(
                     """
@@ -774,7 +796,7 @@ def create_app():
                     """,
                     (
                         values["full_name"], values["faculty_id"],
-                        generate_password_hash(password), values["position"],
+                        generate_password_hash(password), role,
                         values["department"], values["contact_number"], values["address"],
                         photo or "", role, status,
                     ),
@@ -1545,12 +1567,18 @@ def create_app():
                 errors.append("Enter the department.")
             if values["status"] not in ("Active", "Pending", "Inactive"):
                 errors.append("Choose a valid account status.")
-            if role not in ("Principal", "Faculty"):
+            if role not in ("Super Admin", "Principal", "Faculty"):
                 errors.append("Choose a valid rank.")
+            if role == "Super Admin" and staff_id != g.staff["id"]:
+                existing = query_db(
+                    "SELECT id FROM staff WHERE role = 'Super Admin' AND id <> ?", (staff_id,), one=True
+                )
+                if existing:
+                    errors.append("Only one super admin is allowed.")
             if staff_id == g.staff["id"] and values["status"] != "Active":
                 errors.append("You cannot deactivate your own account.")
-            if staff_id == g.staff["id"] and role != "Principal":
-                errors.append("You cannot remove your own principal rank.")
+            if staff_id == g.staff["id"] and role != g.staff["role"]:
+                errors.append("You cannot change your own rank.")
             if password and len(password) < 8:
                 errors.append("Use at least 8 characters for the new password.")
             if query_db(
@@ -1828,6 +1856,36 @@ def create_app():
                JOIN users u ON u.id = t.user_id ORDER BY t.id DESC"""
         )
         return render_template("admin/tuition.html", users=users, rows=rows)
+
+    # ---- allowed faculty IDs (super admin) ----
+    @app.route("/admin/faculty-ids", methods=("GET", "POST"))
+    def admin_faculty_ids():
+        if g.staff is None or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
+        if request.method == "POST":
+            fid = request.form.get("faculty_id", "").strip()
+            if not re.match(r"^[A-Za-z0-9-]{3,20}$", fid):
+                flash("Use 3 to 20 letters, numbers, or hyphens.", "error")
+            elif query_db("SELECT id FROM allowed_faculty_ids WHERE faculty_id = ? COLLATE NOCASE", (fid,), one=True):
+                flash("That faculty ID is already allowed.", "error")
+            else:
+                get_db().execute("INSERT INTO allowed_faculty_ids (faculty_id) VALUES (?)", (fid,))
+                get_db().commit()
+                flash("Faculty ID added.", "success")
+            return redirect(url_for("admin_faculty_ids"))
+        rows = query_db("SELECT * FROM allowed_faculty_ids ORDER BY id DESC")
+        return render_template("admin/faculty_ids.html", rows=rows)
+
+    @app.route("/admin/faculty-ids/<int:fid>/delete", methods=("POST",))
+    def admin_faculty_ids_delete(fid):
+        if g.staff is None or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
+        get_db().execute("DELETE FROM allowed_faculty_ids WHERE id = ?", (fid,))
+        get_db().commit()
+        flash("Removed.", "info")
+        return redirect(url_for("admin_faculty_ids"))
 
     @app.errorhandler(404)
     def not_found(_error):
