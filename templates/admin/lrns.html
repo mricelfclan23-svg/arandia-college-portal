@@ -1,0 +1,23 @@
+{% extends "admin_base.html" %}
+{% block title %}Allowed LRNs{% endblock %}
+{% block content %}
+<h1>Allowed Student LRNs</h1>
+<p>Only these LRNs can register as students.</p>
+<form method="post" class="stack-form">
+  <input type="text" name="lrn" placeholder="12-digit LRN" pattern="\d{12}" required>
+  <button type="submit">Add</button>
+</form>
+<table>
+  <tr><th>LRN</th><th>Action</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.lrn }}</td>
+    <td>
+      <form method="post" action="{{ url_for('admin_lrns_delete', lid=r.id) }}" style="display:inline">
+        <button type="submit">Remove</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

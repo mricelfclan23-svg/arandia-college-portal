@@ -255,6 +255,11 @@ def create_app():
                 faculty_id TEXT NOT NULL UNIQUE,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS allowed_lrns (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                lrn TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             """
         )
 
@@ -342,7 +347,7 @@ def create_app():
             "staff": g.get("staff"),
             "pending_staff": (
                 query_db("SELECT COUNT(*) FROM staff WHERE status = 'Pending'", one=True)[0]
-                if g.get("staff") and g.staff.get("role") == "Principal"
+                if g.get("staff") and g.staff.get("role") == "Super Admin"
                 else 0
             ),
         }
@@ -518,6 +523,11 @@ def create_app():
                 errors.append("Enter a valid email address.")
             if not re.match(r"^\d{12}$", lrn):
                 errors.append("Enter your 12-digit LRN.")
+            else:
+                if not query_db("SELECT id FROM allowed_lrns WHERE lrn = ?", (lrn,), one=True):
+                    errors.append("That LRN is not approved by the super admin.")
+                if query_db("SELECT id FROM users WHERE lrn = ?", (lrn,), one=True):
+                    errors.append("That LRN is already registered.")
             if year_level not in YEAR_LEVELS:
                 errors.append("Choose your year level.")
             if year_level in SENIOR_HIGH_YEARS and strand not in STRANDS:
@@ -931,7 +941,7 @@ def create_app():
         )
 
     @app.route("/admin/students/new", methods=("GET", "POST"))
-    @admin_required
+    @principal_required
     def admin_student_new():
         form = request.form if request.method == "POST" else {}
 
@@ -1015,7 +1025,7 @@ def create_app():
         )
 
     @app.route("/admin/students/<int:user_id>", methods=("GET", "POST"))
-    @admin_required
+    @principal_required
     def admin_student_edit(user_id):
         row = query_db("SELECT * FROM users WHERE id = ?", (user_id,), one=True)
         if row is None:
@@ -1121,7 +1131,7 @@ def create_app():
         )
 
     @app.route("/admin/statements")
-    @admin_required
+    @principal_required
     def admin_statements():
         q = request.args.get("q", "").strip()
         student_id = request.args.get("student_id", type=int)
@@ -1150,7 +1160,7 @@ def create_app():
         )
 
     @app.route("/admin/statements/new", methods=("GET", "POST"))
-    @admin_required
+    @principal_required
     def admin_statement_new():
         form = request.form if request.method == "POST" else {
             "student_id": request.args.get("student_id", ""),
@@ -1204,7 +1214,7 @@ def create_app():
         )
 
     @app.route("/admin/statements/<int:statement_id>/edit", methods=("GET", "POST"))
-    @admin_required
+    @principal_required
     def admin_statement_edit(statement_id):
         row = query_db("SELECT * FROM statements WHERE id = ?", (statement_id,), one=True)
         if row is None:
@@ -1262,7 +1272,7 @@ def create_app():
         )
 
     @app.route("/admin/statements/<int:statement_id>/delete", methods=("POST",))
-    @admin_required
+    @principal_required
     def admin_statement_delete(statement_id):
         row = query_db("SELECT * FROM statements WHERE id = ?", (statement_id,), one=True)
         if row is None:
@@ -1410,7 +1420,7 @@ def create_app():
         )
 
     @app.route("/admin/cases/<int:case_id>/delete", methods=("POST",))
-    @admin_required
+    @principal_required
     def admin_case_delete(case_id):
         row = query_db("SELECT * FROM cases WHERE id = ?", (case_id,), one=True)
         if row is None:
@@ -1457,7 +1467,7 @@ def create_app():
         return render_template("admin/school.html")
 
     @app.route("/admin/staff", methods=("GET", "POST"))
-    @admin_required
+    @principal_required
     def admin_staff():
         form = request.form if request.method == "POST" else {}
         if request.method == "POST":
@@ -1523,6 +1533,9 @@ def create_app():
     @app.route("/admin/staff/<int:staff_id>/edit", methods=("GET", "POST"))
     @admin_required
     def admin_staff_edit(staff_id):
+        if g.staff.get("role") != "Super Admin" and staff_id != g.staff.get("id"):
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         row = query_db("SELECT * FROM staff WHERE id = ?", (staff_id,), one=True)
         if row is None:
             abort(404)
@@ -1671,8 +1684,9 @@ def create_app():
     # ---- CSV export ----
     @app.route("/admin/export/students.csv")
     def export_students_csv():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         rows = query_db("SELECT full_name, email, student_id, lrn, year_level, section, program, status FROM users")
         out = io.StringIO()
         w = csv.writer(out)
@@ -1689,8 +1703,9 @@ def create_app():
 
     @app.route("/admin/export/staff.csv")
     def export_staff_csv():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         rows = query_db("SELECT full_name, faculty_id, position, department, role, status FROM staff")
         out = io.StringIO()
         w = csv.writer(out)
@@ -1708,8 +1723,9 @@ def create_app():
     # ---- DB backup ----
     @app.route("/admin/backup")
     def admin_backup():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         db_path = Path(app.config["DATABASE"])
         from flask import send_file
 
@@ -1718,8 +1734,9 @@ def create_app():
     # ---- PDF reports ----
     @app.route("/admin/reports/attendance.pdf")
     def report_attendance_pdf():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         rows = query_db(
             """SELECT u.full_name, a.date, a.status FROM attendance a
                JOIN users u ON u.id = a.user_id ORDER BY a.date DESC"""
@@ -1739,8 +1756,9 @@ def create_app():
 
     @app.route("/admin/reports/grades.pdf")
     def report_grades_pdf():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         rows = query_db(
             """SELECT u.full_name, g.subject, g.grade, g.term FROM grades g
                JOIN users u ON u.id = g.user_id ORDER BY u.full_name"""
@@ -1760,8 +1778,9 @@ def create_app():
 
     @app.route("/admin/reports/fees.pdf")
     def report_fees_pdf():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         rows = query_db(
             """SELECT u.full_name, t.description, t.amount, t.status, t.date FROM tuition t
                JOIN users u ON u.id = t.user_id ORDER BY u.full_name"""
@@ -1782,8 +1801,9 @@ def create_app():
     # ---- grades & attendance admin (simple) ----
     @app.route("/admin/grades", methods=["GET", "POST"])
     def admin_grades():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         if request.method == "POST":
             user_id = request.form.get("user_id")
             subject = request.form.get("subject")
@@ -1805,8 +1825,9 @@ def create_app():
 
     @app.route("/admin/attendance", methods=["GET", "POST"])
     def admin_attendance():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         if request.method == "POST":
             user_id = request.form.get("user_id")
             d = request.form.get("date")
@@ -1828,8 +1849,9 @@ def create_app():
     # ---- tuition admin ----
     @app.route("/admin/tuition", methods=["GET", "POST"])
     def admin_tuition():
-        if session.get("staff_id") is None:
-            return redirect(url_for("admin_login"))
+        if session.get("staff_id") is None or not g.staff or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
         if request.method == "POST":
             user_id = request.form.get("user_id")
             description = request.form.get("description")
@@ -1878,6 +1900,36 @@ def create_app():
         get_db().commit()
         flash("Removed.", "info")
         return redirect(url_for("admin_faculty_ids"))
+
+    # ---- allowed LRNs (super admin) ----
+    @app.route("/admin/lrns", methods=("GET", "POST"))
+    def admin_lrns():
+        if g.staff is None or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
+        if request.method == "POST":
+            lrn = request.form.get("lrn", "").strip()
+            if not re.match(r"^\d{12}$", lrn):
+                flash("Enter a 12-digit LRN.", "error")
+            elif query_db("SELECT id FROM allowed_lrns WHERE lrn = ?", (lrn,), one=True):
+                flash("That LRN is already allowed.", "error")
+            else:
+                get_db().execute("INSERT INTO allowed_lrns (lrn) VALUES (?)", (lrn,))
+                get_db().commit()
+                flash("LRN added.", "success")
+            return redirect(url_for("admin_lrns"))
+        rows = query_db("SELECT * FROM allowed_lrns ORDER BY id DESC")
+        return render_template("admin/lrns.html", rows=rows)
+
+    @app.route("/admin/lrns/<int:lid>/delete", methods=("POST",))
+    def admin_lrns_delete(lid):
+        if g.staff is None or g.staff.get("role") != "Super Admin":
+            flash("Super admin access only.", "error")
+            return redirect(url_for("admin_dashboard"))
+        get_db().execute("DELETE FROM allowed_lrns WHERE id = ?", (lid,))
+        get_db().commit()
+        flash("Removed.", "info")
+        return redirect(url_for("admin_lrns"))
 
     @app.errorhandler(404)
     def not_found(_error):

@@ -7,11 +7,13 @@
   <div>
     <p class="eyebrow">Student records</p>
     <h1>Students</h1>
-    <p>Review and correct student information for the whole campus.</p>
+    <p>{% if staff.role == 'Super Admin' %}Review and correct student information for the whole campus.{% else %}View student names, grade, and section.{% endif %}</p>
   </div>
+  {% if staff.role == 'Super Admin' %}
   <div class="admin-page-actions">
     <a class="btn btn-primary btn-sm" href="{{ url_for('admin_student_new') }}">{{ icon('user', 17) }} Add Student</a>
   </div>
+  {% endif %}
 </div>
 
 <form class="admin-filter-bar" action="{{ url_for('admin_students') }}" method="get">
@@ -19,11 +21,13 @@
     {{ icon('search', 18) }}
     <input type="search" name="q" value="{{ q }}" placeholder="Search name, email, student ID, LRN, or strand" aria-label="Search students">
   </div>
+  {% if staff.role == 'Super Admin' %}
   <select name="status" aria-label="Filter by status">
     <option value="">All statuses</option>
     <option value="Active" {{ 'selected' if selected_status == 'Active' }}>Active</option>
     <option value="Inactive" {{ 'selected' if selected_status == 'Inactive' }}>Inactive</option>
   </select>
+  {% endif %}
   <button class="btn btn-primary btn-sm" type="submit">Filter</button>
   {% if q or selected_status %}
   <a class="filter-clear" href="{{ url_for('admin_students') }}">Clear</a>
@@ -33,6 +37,7 @@
 
 <section class="panel admin-panel">
   <div class="table-wrap">
+    {% if staff.role == 'Super Admin' %}
     <table class="data-table admin-table student-admin-table">
       <thead>
         <tr><th>Student</th><th>Student ID</th><th>LRN</th><th>Strand / Year</th><th>Contact</th><th>Balance</th><th>Cases</th><th>Status</th><th></th></tr>
@@ -62,6 +67,24 @@
         {% endfor %}
       </tbody>
     </table>
+    {% else %}
+    <table class="data-table admin-table student-admin-table">
+      <thead>
+        <tr><th>Student</th><th>Grade</th><th>Section</th></tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td>{{ avatar(student, 'sm') }} <strong>{{ student.full_name }}</strong></td>
+          <td>{{ student.year_level }}</td>
+          <td>{{ student.section }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="empty-cell">No students match this search.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

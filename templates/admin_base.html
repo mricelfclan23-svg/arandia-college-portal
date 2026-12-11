@@ -36,24 +36,31 @@
       <a class="side-link {{ 'is-active' if active == 'students' }}" href="{{ url_for('admin_students') }}">
         {{ icon('user') }}<span>Students</span>
       </a>
+      {% if staff.role == 'Super Admin' %}
       <a class="side-link {{ 'is-active' if active == 'statements' }}" href="{{ url_for('admin_statements') }}">
         {{ icon('receipt') }}<span>Account Statements</span>
       </a>
+      {% endif %}
       <a class="side-link {{ 'is-active' if active == 'cases' }}" href="{{ url_for('admin_cases') }}">
         {{ icon('gavel') }}<span>Cases</span>
       </a>
+      {% if staff.role == 'Super Admin' %}
       <a class="side-link {{ 'is-active' if active == 'school' }}" href="{{ url_for('admin_school') }}">
         {{ icon('school') }}<span>School Info</span>
       </a>
       <a class="side-link {{ 'is-active' if active == 'staff' }}" href="{{ url_for('admin_staff') }}">
         {{ icon('shield') }}<span>Faculty &amp; Staff</span>
       </a>
+      {% endif %}
       {% if staff.role == 'Super Admin' %}
       <a class="side-link {{ 'is-active' if active == 'approvals' }}" href="{{ url_for('admin_approvals') }}">
         {{ icon('check') }}<span>Staff Approvals{% if pending_staff %} ({{ pending_staff }}){% endif %}</span>
       </a>
       <a class="side-link" href="{{ url_for('admin_faculty_ids') }}">
         {{ icon('shield') }}<span>Faculty IDs</span>
+      </a>
+      <a class="side-link" href="{{ url_for('admin_lrns') }}">
+        {{ icon('user') }}<span>Student LRNs</span>
       </a>
       {% elif staff.role == 'Principal' %}
       <a class="side-link {{ 'is-active' if active == 'approvals' }}" href="{{ url_for('admin_approvals') }}">
@@ -117,7 +124,9 @@
               </span>
             </div>
             <a href="{{ url_for('admin_staff_edit', staff_id=staff.id) }}">{{ icon('user', 17) }} My Staff Profile</a>
+            {% if staff.role == 'Super Admin' %}
             <a href="{{ url_for('admin_school') }}">{{ icon('school', 17) }} School Settings</a>
+            {% endif %}
             <a class="danger-link" href="{{ url_for('admin_logout') }}">{{ icon('logout', 17) }} Log Out</a>
           </div>
         </div>

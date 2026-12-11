@@ -72,7 +72,11 @@
       </div>
       <div class="field">
         <label for="department">Department</label>
-        <input id="department" type="text" name="department" value="{{ form.get('department', '') }}" placeholder="Registrar's Office" required>
+        <select id="department" name="department" required>
+          <option value="Teacher" {{ 'selected' if form.get('department', '') == 'Teacher' }}>Teacher</option>
+          <option value="Registrar" {{ 'selected' if form.get('department', '') == 'Registrar' }}>Registrar</option>
+          <option value="Guidance Counselor" {{ 'selected' if form.get('department', '') == 'Guidance Counselor' }}>Guidance Counselor</option>
+        </select>
       </div>
       <div class="field">
         <label for="photo">2x2 Picture</label>
