@@ -9,10 +9,12 @@
     <h1>Welcome, {{ staff.full_name.split()[0] }}.</h1>
     <p>Manage student records and keep the portal accurate.</p>
   </div>
+  {% if staff.role == 'Super Admin' %}
   <div class="admin-page-actions">
     <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_statement_new') }}">{{ icon('receipt', 17) }} Add Entry</a>
     <a class="btn btn-primary btn-sm" href="{{ url_for('admin_student_new') }}">{{ icon('user', 17) }} Add Student</a>
   </div>
+  {% endif %}
 </div>
 
 <section class="admin-stat-grid" aria-label="Admin summary">
@@ -21,11 +23,13 @@
     <div><span>Total Students</span><strong>{{ total_students }}</strong><small>{{ active_students }} active accounts</small></div>
     {{ icon('chevron-right', 17, 'admin-stat-arrow') }}
   </a>
+  {% if staff.role == 'Super Admin' %}
   <a class="admin-stat" href="{{ url_for('admin_statements') }}">
     <span class="admin-stat-icon admin-stat-gold">{{ icon('wallet', 24) }}</span>
     <div><span>Outstanding Balance</span><strong class="admin-stat-money">{{ total_outstanding|peso }}</strong><small>All student accounts</small></div>
     {{ icon('chevron-right', 17, 'admin-stat-arrow') }}
   </a>
+  {% endif %}
   <a class="admin-stat" href="{{ url_for('admin_cases') }}">
     <span class="admin-stat-icon admin-stat-red">{{ icon('gavel', 24) }}</span>
     <div><span>Total Cases</span><strong>{{ total_cases }}</strong><small>Across all students</small></div>
@@ -46,29 +50,37 @@
     </header>
     <div class="table-wrap">
       <table class="data-table admin-table">
-        <thead><tr><th>Student</th><th>Strand</th><th>Balance</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Student</th><th>Strand</th>{% if staff.role == 'Super Admin' %}<th>Balance</th>{% endif %}<th>Status</th><th></th></tr></thead>
         <tbody>
           {% for student in recent_students %}
           <tr>
             <td>
+              {% if staff.role == 'Super Admin' %}
               <a class="student-cell" href="{{ url_for('admin_student_edit', user_id=student.id) }}">
                 {{ avatar(student, 'sm') }}
                 <span><strong>{{ student.full_name }}</strong><small>{{ student.student_id }}</small></span>
               </a>
+              {% else %}
+              <span class="student-cell">
+                {{ avatar(student, 'sm') }}
+                <span><strong>{{ student.full_name }}</strong><small>{{ student.student_id }}</small></span>
+              </span>
+              {% endif %}
             </td>
             <td>{{ student.program|strand }}</td>
-            <td class="amount">{{ student.balance|peso }}</td>
+            {% if staff.role == 'Super Admin' %}<td class="amount">{{ student.balance|peso }}</td>{% endif %}
             <td>{{ status_badge(student.status) }}</td>
-            <td class="action-cell"><a class="table-action" href="{{ url_for('admin_student_edit', user_id=student.id) }}">{{ icon('edit', 16) }}</a></td>
+            <td class="action-cell">{% if staff.role == 'Super Admin' %}<a class="table-action" href="{{ url_for('admin_student_edit', user_id=student.id) }}">{{ icon('edit', 16) }}</a>{% endif %}</td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="empty-cell">No students yet.</td></tr>
+          <tr><td colspan="{{ 5 if staff.role == 'Super Admin' else 4 }}" class="empty-cell">No students yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
 
+  {% if staff.role == 'Super Admin' %}
   <section class="panel admin-panel">
     <header class="panel-head">
       <h2>{{ icon('wallet', 21, 'panel-icon') }} Accounts Needing Attention</h2>
@@ -89,6 +101,7 @@
       {% endfor %}
     </div>
   </section>
+  {% endif %}
 </div>
 
 <div class="admin-dashboard-grid">
@@ -104,7 +117,7 @@
           {% for case in recent_cases %}
           <tr>
             <td class="nowrap">{{ case.date }}</td>
-            <td><a class="table-person-link" href="{{ url_for('admin_student_edit', user_id=case.user_id) }}">{{ case.full_name }}</a></td>
+            <td>{% if staff.role == 'Super Admin' %}<a class="table-person-link" href="{{ url_for('admin_student_edit', user_id=case.user_id) }}">{{ case.full_name }}</a>{% else %}{{ case.full_name }}{% endif %}</td>
             <td class="nowrap">{{ case.case_no }}</td>
             <td>{{ case.description }}</td>
             <td>{{ status_badge(case.status) }}</td>

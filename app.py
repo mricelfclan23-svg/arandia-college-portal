@@ -210,7 +210,9 @@ def create_app():
             db.execute("ALTER TABLE users ADD COLUMN photo TEXT NOT NULL DEFAULT ''")
 
         db.execute("UPDATE staff SET role = 'Super Admin' WHERE role = 'Principal'")
-        if db.execute("SELECT COUNT(*) FROM staff WHERE role = 'Super Admin'").fetchone()[0] == 0:
+        if db.execute(
+            "SELECT id FROM staff WHERE faculty_id = 'SUPER-ADMIN' COLLATE NOCASE"
+        ).fetchone() is None:
             db.execute(
                 """INSERT INTO staff (full_name, faculty_id, password_hash, position, department,
                    contact_number, address, photo, role, status)
